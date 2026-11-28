@@ -72,15 +72,25 @@ jwt:
   expiration: ${JWT_EXPIRATION}
   refresh-expiration: ${JWT_REFRESH_EXPIRATION}
 
-# Only health, and only whether it is up — never the details of why.
+# Health, only whether it is up — never the details of why — and the metrics
+# Grafana reads. In prod both are on their own port (below), which nginx never
+# forwards, so neither is reachable from outside the server.
 management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       show-details: never
+  metrics:
+    tags:
+      application: deck
+    distribution:
+      # Response time per route, computed in the service: a handful of series
+      # per route, where a histogram would be dozens.
+      percentiles:
+        "[http.server.requests]": 0.5, 0.95
 
 # ============================================================
 # DEV PROFILE
@@ -146,3 +156,9 @@ logging:
   level:
     root: INFO
     org.hibernate.SQL: WARN
+
+# Actuator on its own port: published to 127.0.0.1 only (docker-compose.yml),
+# for Alloy's scrape and the deploy's health check, never through nginx.
+management:
+  server:
+    port: 8081

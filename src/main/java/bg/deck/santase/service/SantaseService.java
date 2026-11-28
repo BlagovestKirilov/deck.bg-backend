@@ -157,6 +157,11 @@ public class SantaseService {
         return matchQueue.contains(username);
     }
 
+    /** How many players are waiting for an opponent now. */
+    public long searchingCount() {
+        return matchQueue.size();
+    }
+
     public void cancelSearchGame(String username) {
         log.info(LogConstants.GAME_SEARCH_CANCEL_START, username);
 

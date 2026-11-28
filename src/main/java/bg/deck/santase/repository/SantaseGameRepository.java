@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.UUID;
+import java.time.Instant;
 
 /** Santase games. Owned by SantaseTableService, and spoken to by nothing else. */
 public interface SantaseGameRepository extends JpaRepository<SantaseGame, UUID> {
@@ -49,4 +50,16 @@ public interface SantaseGameRepository extends JpaRepository<SantaseGame, UUID> 
     /** Every game still being played: what the turn timer re-arms after a restart. */
     @Query("SELECT game FROM SantaseGame game WHERE game.winner IS NULL")
     List<SantaseGame> findAllActive();
+
+    /**
+     * Games being played now: no winner yet, and a move since then. The move
+     * is the state's, which changes each turn; the game row itself does not.
+     */
+    long countByWinnerIsNullAndStateUpdatedAtGreaterThanEqual(Instant movedSince);
+
+    /** Games started since then, friendly or ranked. */
+    long countByCreatedAtGreaterThanEqualAndFriendly(Instant since, boolean friendly);
+
+    /** Games finished since then. */
+    long countByFinishedAtGreaterThanEqual(Instant since);
 }

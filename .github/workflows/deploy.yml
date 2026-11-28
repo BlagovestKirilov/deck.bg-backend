@@ -115,9 +115,10 @@ jobs:
             set -e
             cd /home/ubuntu/santase
 
-            # The backend publishes no ports — nginx reaches it over the docker
-            # network — so the probe runs inside that network too, from a
-            # throwaway container. The JRE image carries no curl of its own.
+            # The probe runs inside the docker network, from a throwaway
+            # container: the JRE image carries no curl of its own. Health is on
+            # the management port, 8081, with the metrics — not on 8080, which
+            # nginx serves.
             # The Host header says localhost, not santase_backend. Tomcat
             # rejects a host containing an underscore outright — "The character
             # [_] is never valid in a domain name" — so every probe came back
@@ -126,7 +127,7 @@ jobs:
             probe() {
               docker run --rm --network app_santase_network curlimages/curl:latest \
                 "$@" -H "Host: localhost" --max-time 5 \
-                http://santase_backend:8080/actuator/health 2>/dev/null || true
+                http://santase_backend:8081/actuator/health 2>/dev/null || true
             }
 
             echo "Waiting for the backend to report healthy..."

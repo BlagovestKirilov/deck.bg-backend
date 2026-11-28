@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 
 /**
  * Tables: the only place {@link BelotGameRepository} is spoken to.
@@ -259,5 +260,29 @@ public class BelotTableService {
     /** All four, for their friends to hear they sat down or got up. */
     static PlayingChanged playersOf(BelotGame table) {
         return new PlayingChanged(table.getSeats().stream().map(BelotSeat::getUsername).toList());
+    }
+
+    /** Players waiting for a table to fill — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countSearching() {
+        return belotGameRepository.countSeatsByStatus(BelotGameStatus.WAITING);
+    }
+
+    /** Tables being played now — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countInProgress() {
+        return belotGameRepository.countByStatus(BelotGameStatus.PLAYING);
+    }
+
+    /** Games dealt at tables opened since then — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countStartedSince(Instant since) {
+        return belotGameRepository.countByCreatedAtGreaterThanEqualAndStatusNot(since, BelotGameStatus.WAITING);
+    }
+
+    /** Games finished since then — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countFinishedSince(Instant since) {
+        return belotGameRepository.countByStatusAndUpdatedAtGreaterThanEqual(BelotGameStatus.FINISHED, since);
     }
 }

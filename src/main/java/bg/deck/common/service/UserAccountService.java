@@ -160,4 +160,22 @@ public class UserAccountService {
         user.setScope(scope);
         return userRepository.save(user);
     }
+
+    /** Every account there is, for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countAccounts() {
+        return userRepository.count();
+    }
+
+    /** Accounts made since then, for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countRegisteredSince(Instant since) {
+        return userRepository.countByCreatedAtGreaterThanEqual(since);
+    }
+
+    /** Accounts that signed in or refreshed a session since then, for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countActiveSince(Instant since) {
+        return userRepository.countByLastLoginAtGreaterThanEqual(since);
+    }
 }

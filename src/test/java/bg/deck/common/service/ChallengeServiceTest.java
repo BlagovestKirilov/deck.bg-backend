@@ -25,6 +25,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 @DisplayName("Challenges between friends")
 class ChallengeServiceTest {
@@ -46,7 +47,8 @@ class ChallengeServiceTest {
         when(friendships.areFriends("petko91", "gosho")).thenReturn(true);
         when(presence.isOnline(any())).thenReturn(true);
         when(presence.playing(any())).thenReturn(Optional.empty());
-        challenges = new ChallengeService(friendships, presence, availability, socket, List.of(santase));
+        challenges = new ChallengeService(friendships, presence, availability, socket, List.of(santase),
+                new SimpleMeterRegistry());
     }
 
     @Test

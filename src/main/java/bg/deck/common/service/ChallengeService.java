@@ -22,6 +22,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import io.micrometer.core.instrument.MeterRegistry;
+import bg.deck.common.constant.Constants;
 
 /**
  * Challenges between friends: one friend invites another to a game, and an
@@ -44,6 +46,7 @@ public class ChallengeService {
     private final AvailabilityService availabilityService;
     private final WebSocketService webSocketService;
     private final List<ChallengeStarter> starters;
+    private final MeterRegistry meterRegistry;
 
     private final Map<UUID, ChallengeView> open = new ConcurrentHashMap<>();
 
@@ -72,6 +75,7 @@ public class ChallengeService {
         ChallengeView challenge = new ChallengeView(UUID.randomUUID(), from, to, code,
                 Instant.now().plus(TIME_TO_ANSWER));
         open.put(challenge.id(), challenge);
+        count(Constants.CHALLENGE_SENT);
         log.info("{} challenged {} to {}", from, to, code);
         webSocketService.notifyFriends(to, FriendEvent.about(FriendEventType.CHALLENGE, challenge, from));
         CompletableFuture.delayedExecutor(TIME_TO_ANSWER.toMillis(), TimeUnit.MILLISECONDS)
@@ -84,6 +88,7 @@ public class ChallengeService {
         ChallengeView challenge = take(id, me, true);
         try {
             UUID gameId = starterFor(challenge.game()).startFriendly(challenge.from(), challenge.to());
+            count(Constants.CHALLENGE_ACCEPTED);
             log.info("{} accepted {}'s challenge to {}: game {}", me, challenge.from(), challenge.game(), gameId);
             FriendEvent started = FriendEvent.started(challenge.game(), gameId, me);
             webSocketService.notifyFriends(challenge.from(), started);
@@ -101,6 +106,7 @@ public class ChallengeService {
     /** Turns down a challenge made to this player. */
     public void decline(String me, UUID id) {
         ChallengeView challenge = take(id, me, true);
+        count(Constants.CHALLENGE_DECLINED);
         webSocketService.notifyFriends(challenge.from(),
                 FriendEvent.about(FriendEventType.CHALLENGE_DECLINED, challenge, me));
     }
@@ -108,6 +114,7 @@ public class ChallengeService {
     /** Takes back a challenge this player made. */
     public void cancel(String me, UUID id) {
         ChallengeView challenge = take(id, me, false);
+        count(Constants.CHALLENGE_CANCELLED);
         webSocketService.notifyFriends(challenge.to(),
                 FriendEvent.about(FriendEventType.CHALLENGE_CANCELLED, challenge, me));
     }
@@ -138,9 +145,19 @@ public class ChallengeService {
         if (challenge == null) {
             return;
         }
+        count(Constants.CHALLENGE_EXPIRED);
         FriendEvent expired = FriendEvent.about(FriendEventType.CHALLENGE_EXPIRED, challenge, challenge.to());
         webSocketService.notifyFriends(challenge.from(), expired);
         webSocketService.notifyFriends(challenge.to(), expired);
+    }
+
+    /**
+     * One more challenge that ended this way, for the dashboard. Challenges live
+     * in memory, so they are counted as they happen rather than read back; the
+     * count starts over on a restart, which Prometheus's increase() allows for.
+     */
+    private void count(String outcome) {
+        meterRegistry.counter(Constants.METRIC_CHALLENGES, Constants.METRIC_TAG_OUTCOME, outcome).increment();
     }
 
     private Optional<ChallengeView> involved(String username) {

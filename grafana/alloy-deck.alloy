@@ -1,0 +1,63 @@
+// Grafana Alloy on the Hetzner server: what deck.bg adds to the config the
+// Linux-server integration installed (/etc/alloy/config.alloy). Appended to
+// that file; METRICS_WRITER is the name of its prometheus.remote_write block
+// and LOGS_WRITER of its loki.write block (MIGRATE.md, Phase 7).
+//
+// Alloy needs the docker group to read the socket: sudo usermod -aG docker alloy
+
+// ---------------------------------------------------------------- logs
+// Every container's log, labelled by container name.
+discovery.docker "deck_containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "deck_containers" {
+  targets = []
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "deck_containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.deck_containers.targets
+  relabel_rules = discovery.relabel.deck_containers.rules
+  labels        = {"job" = "docker", "instance" = "deck-1"}
+  forward_to    = [loki.write.LOGS_WRITER.receiver]
+}
+
+// ---------------------------------------------------------------- backend metrics
+// Spring Boot's /actuator/prometheus on the management port, published to
+// the server's own 127.0.0.1 only (docker-compose.yml).
+prometheus.scrape "deck_backend" {
+  targets         = [{"__address__" = "127.0.0.1:8081", "instance" = "deck-1", "job" = "deck-backend"}]
+  metrics_path    = "/actuator/prometheus"
+  scrape_interval = "60s"
+  forward_to      = [prometheus.remote_write.METRICS_WRITER.receiver]
+}
+
+// ---------------------------------------------------------------- per-container cpu and memory
+// cAdvisor, built into Alloy. Only the few series the dashboard draws are
+// kept: the rest would spend the free tier's series for nothing.
+prometheus.exporter.cadvisor "deck" {
+  docker_host      = "unix:///var/run/docker.sock"
+  docker_only      = true
+  storage_duration = "2m"
+}
+
+prometheus.scrape "deck_containers" {
+  targets         = prometheus.exporter.cadvisor.deck.targets
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.deck_containers.receiver]
+}
+
+prometheus.relabel "deck_containers" {
+  forward_to = [prometheus.remote_write.METRICS_WRITER.receiver]
+  rule {
+    source_labels = ["__name__"]
+    regex         = "container_(cpu_usage_seconds_total|memory_working_set_bytes)"
+    action        = "keep"
+  }
+}

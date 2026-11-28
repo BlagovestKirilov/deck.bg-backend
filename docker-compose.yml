@@ -26,6 +26,11 @@ services:
     # The server has 4 GB for this, Amarok and Postgres. The JVM sizes its
     # heap from this limit (MaxRAMPercentage below).
     mem_limit: 1200m
+    # Actuator (health, metrics) on the server's own 127.0.0.1 only: for
+    # Grafana Alloy's scrape. nginx reaches the app on 8080 over the docker
+    # network and never forwards 8081.
+    ports:
+      - "127.0.0.1:8081:8081"
     volumes:
       - /home/ubuntu/santase/backend_logs:/app/logs
     environment:

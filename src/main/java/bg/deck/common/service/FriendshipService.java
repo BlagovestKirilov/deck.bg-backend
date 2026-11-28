@@ -269,4 +269,19 @@ public class FriendshipService {
             webSocketService.notifyFriends(username, event);
         }
     }
+
+    /** Friendships there are now, for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countFriendships() {
+        return friendshipRepository.countByStatus(FriendshipStatus.ACCEPTED);
+    }
+
+    /**
+     * Friend requests made since then, for the dashboard. A request between two
+     * who were linked before reuses their row, so it is not among them.
+     */
+    @Transactional(readOnly = true)
+    public long countRequestsSince(Instant since) {
+        return friendshipRepository.countByCreatedAtGreaterThanEqual(since);
+    }
 }

@@ -28,7 +28,10 @@ all four.
   `BasePlayerStats`), the profile's question to each game
   (`GameRecordProvider`), the admin page's (`GameAdminView`) and the friends
   list's (`PlayingProvider` — is this player at a table — and
-  `ChallengeStarter` — seat two friends at a friendly game). A game
+  `ChallengeStarter` — seat two friends at a friendly game) and the Grafana
+  dashboard's (`GameActivityProvider` — searching, in progress, started and
+  finished today — published by `DeckMetrics` at `/actuator/prometheus`, on
+  the management port 8081 in prod; the dashboard is `grafana/`). A game
   package may use `common`; **`common` imports no game package**, and
   `CommonStandsAloneTest` fails if it does. What common needs from a game it
   gets through an interface the game implements (`GameRecordProvider`,

@@ -499,4 +499,22 @@ public class TablaUtilService {
         return BackgammonRules.legalTurnHops(state.boardState(), sideOf(game, player),
                 state.remainingDiceValues(), state.usedDiceCount(), state.getMaxDiceUsable());
     }
+
+    /** Games being played now, with a move since then — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countInProgress(Instant movedSince) {
+        return tablaGameRepository.countByWinnerIsNullAndStateUpdatedAtGreaterThanEqual(movedSince);
+    }
+
+    /** Games started since then, friendly or ranked — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countStartedSince(Instant since, boolean friendly) {
+        return tablaGameRepository.countByCreatedAtGreaterThanEqualAndFriendly(since, friendly);
+    }
+
+    /** Games finished since then — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countFinishedSince(Instant since) {
+        return tablaGameRepository.countByFinishedAtGreaterThanEqual(since);
+    }
 }
