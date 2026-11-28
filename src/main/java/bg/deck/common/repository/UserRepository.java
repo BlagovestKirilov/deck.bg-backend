@@ -36,4 +36,10 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     @Modifying
     @Query("update User u set u.lastLoginAt = :at where u.username = :username")
     int markSeen(@Param("username") String username, @Param("at") Instant at);
+
+    /** Accounts made since then. */
+    long countByCreatedAtGreaterThanEqual(Instant since);
+
+    /** Accounts that signed in, or refreshed a session, since then. */
+    long countByLastLoginAtGreaterThanEqual(Instant since);
 }

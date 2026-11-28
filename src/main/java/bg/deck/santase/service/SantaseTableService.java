@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 
 /**
  * Santase's games: finding one, saving one, and who won it — none of the
@@ -76,5 +77,23 @@ public class SantaseTableService {
     /** Marks the game won. Writing the result into the players' records is the caller's. */
     public void setGameWinner(SantaseGame game, SantaseSeat winner, boolean opponentSurrendered) {
         game.setWinner(winner, opponentSurrendered);
+    }
+
+    /** Games being played now, with a move since then — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countInProgress(Instant movedSince) {
+        return santaseGameRepository.countByWinnerIsNullAndStateUpdatedAtGreaterThanEqual(movedSince);
+    }
+
+    /** Games started since then, friendly or ranked — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countStartedSince(Instant since, boolean friendly) {
+        return santaseGameRepository.countByCreatedAtGreaterThanEqualAndFriendly(since, friendly);
+    }
+
+    /** Games finished since then — for the dashboard. */
+    @Transactional(readOnly = true)
+    public long countFinishedSince(Instant since) {
+        return santaseGameRepository.countByFinishedAtGreaterThanEqual(since);
     }
 }

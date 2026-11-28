@@ -83,6 +83,11 @@ public class PresenceService {
         }
     }
 
+    /** How many players have a screen open now, however many screens each. */
+    public long onlineCount() {
+        return sockets.values().stream().distinct().count();
+    }
+
     /** True while the player has a screen open. */
     public boolean isOnline(String username) {
         return sockets.containsValue(username);

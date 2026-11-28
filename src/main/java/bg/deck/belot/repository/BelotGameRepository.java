@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
+import org.springframework.data.repository.query.Param;
 
 public interface BelotGameRepository extends JpaRepository<BelotGame, UUID> {
 
@@ -41,4 +43,17 @@ public interface BelotGameRepository extends JpaRepository<BelotGame, UUID> {
                and game.status <> bg.deck.belot.enums.BelotGameStatus.FINISHED
             """)
     Optional<BelotGame> findUnfinishedGameOf(String username);
+
+    /** Players sitting at tables in this state — at WAITING ones, those waiting for the table to fill. */
+    @Query("select count(seat) from BelotGame game join game.seats seat where game.status = :status")
+    long countSeatsByStatus(@Param("status") BelotGameStatus status);
+
+    /** Tables in this state. */
+    long countByStatus(BelotGameStatus status);
+
+    /** Tables opened since then that are no longer waiting: a game was dealt. */
+    long countByCreatedAtGreaterThanEqualAndStatusNot(Instant since, BelotGameStatus status);
+
+    /** Tables in this state, last changed since then — FINISHED ones, finished since then. */
+    long countByStatusAndUpdatedAtGreaterThanEqual(BelotGameStatus status, Instant since);
 }

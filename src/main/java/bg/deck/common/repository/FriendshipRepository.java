@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 
 @Repository
 public interface FriendshipRepository extends JpaRepository<Friendship, UUID> {
@@ -34,4 +35,10 @@ public interface FriendshipRepository extends JpaRepository<Friendship, UUID> {
             + "((f.requester.username = :a and f.addressee.username = :b) "
             + "or (f.requester.username = :b and f.addressee.username = :a))")
     boolean existsBetween(@Param("a") String a, @Param("b") String b, @Param("status") FriendshipStatus status);
+
+    /** Rows in this state. */
+    long countByStatus(FriendshipStatus status);
+
+    /** Rows made since then: each one a first request between two accounts. */
+    long countByCreatedAtGreaterThanEqual(Instant since);
 }

@@ -144,6 +144,11 @@ public class TablaService {
         return matchQueue.contains(username);
     }
 
+    /** How many players are waiting for an opponent now. */
+    public long searchingCount() {
+        return matchQueue.size();
+    }
+
     public void cancelSearch(String username) {
         matchQueue.remove(username);
     }

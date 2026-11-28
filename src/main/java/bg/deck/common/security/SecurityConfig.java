@@ -105,6 +105,10 @@ public class SecurityConfig {
                         // health is exposed, and it answers UP or DOWN without
                         // saying anything about why.
                         .requestMatchers("/actuator/health").permitAll()
+                        // Metrics for Grafana. Open here because the port they
+                        // are served on in prod is not: it is published to the
+                        // server's own 127.0.0.1 and nginx never forwards it.
+                        .requestMatchers("/actuator/prometheus").permitAll()
                         // An admin is a player too.
                         .requestMatchers("/santase/**").hasAnyRole(USER, ADMIN)
                         .requestMatchers("/tabla/**").hasAnyRole(USER, ADMIN)
