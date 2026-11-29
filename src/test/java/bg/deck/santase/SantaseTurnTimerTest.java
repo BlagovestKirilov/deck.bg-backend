@@ -104,6 +104,24 @@ class SantaseTurnTimerTest {
     }
 
     @Test
+    @DisplayName("a cut not made in time is made for the cutter, and nobody is surrendered")
+    void aCutThatRanOutIsMadeForThem() {
+        SantaseGameState waiting = SantaseGameState.builder().cutAt(null).build();
+        when(game.getState()).thenReturn(waiting);
+        when(deals.cutForAbsent(gameId)).thenAnswer(_ -> {
+            waiting.setCutAt(9);
+            deadline.set(Instant.now().plusSeconds(SantaseGameState.TURN_SECONDS));
+            return game;
+        });
+        deadline.set(Instant.now().minusSeconds(1));
+
+        timers.update(game);
+
+        verify(deals, timeout(2000)).cutForAbsent(gameId);
+        verify(deals, after(300).never()).surrenderByInactivity(gameId);
+    }
+
+    @Test
     @DisplayName("after a restart, a turn that ran out while the server was down is given a fresh one, not lost")
     void downtimeIsNotThePlayersFault() {
         deadline.set(Instant.now().minusSeconds(5));
