@@ -68,6 +68,8 @@ import bg.deck.common.model.response.FriendEvent;
 import bg.deck.common.model.response.FriendRequestView;
 import bg.deck.common.model.response.FriendView;
 import bg.deck.common.model.response.FriendsResponse;
+import bg.deck.common.model.response.FriendRanksResponse;
+import bg.deck.common.model.response.GameRankView;
 import bg.deck.common.model.response.FriendSearchResponse;
 import bg.deck.common.model.response.FriendSearchHit;
 import bg.deck.common.enums.FriendRelation;
@@ -234,8 +236,7 @@ class WireFormatSnapshotTest {
         ChallengeView challenge = new ChallengeView(ID, "petko91", "gosho", "SANTASE",
                 Instant.parse("2026-11-21T19:30:00Z"));
         out.put("FriendsResponse", new FriendsResponse(
-                List.of(new FriendView("gosho", true, "TABLA",
-                        Map.of("SANTASE", new GameStatsDTO(12, 7, "GOLD", 0)))),
+                List.of(new FriendView("gosho", true, "TABLA")),
                 List.of(new FriendRequestView(ID, "ivan")),
                 List.of(new FriendRequestView(ID, "ninja2011")),
                 challenge, null,
@@ -247,6 +248,9 @@ class WireFormatSnapshotTest {
         out.put("FriendEvent", FriendEvent.about(FriendEventType.CHALLENGE, challenge, "petko91"));
         out.put("FriendEventStarted", FriendEvent.started("SANTASE", ID, "gosho"));
         out.put("ChallengeAcceptedResponse", new ChallengeAcceptedResponse("TABLA", ID));
+        out.put("FriendRanksResponse", new FriendRanksResponse("gosho",
+                List.of(new GameRankView("BELOT", "GOLD", 12),
+                        new GameRankView("TABLA", "SILVER", 20))));
         out.put("FriendSearchResponse", new FriendSearchResponse(
                 List.of(new FriendSearchHit("player1", FriendRelation.RECEIVED)), true));
         out.put("SearchGameResponse.waiting", SearchGameResponse.waiting());

@@ -2,12 +2,16 @@ package bg.deck.common.controller;
 
 import bg.deck.common.model.request.AddFriendRequest;
 import bg.deck.common.model.request.ChallengeRequest;
+import bg.deck.common.model.request.TableInviteRequest;
+import bg.deck.common.model.request.TableSeatRequest;
 import bg.deck.common.model.response.ChallengeAcceptedResponse;
+import bg.deck.common.model.response.FriendRanksResponse;
 import bg.deck.common.model.response.FriendSearchResponse;
 import bg.deck.common.model.response.FriendsResponse;
 import bg.deck.common.service.ChallengeService;
 import bg.deck.common.service.FriendsService;
 import bg.deck.common.service.FriendshipService;
+import bg.deck.common.service.TableInviteService;
 import bg.deck.common.util.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,12 +24,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import java.util.UUID;
-import bg.deck.common.model.request.TableInviteRequest;
-import bg.deck.common.model.request.TableSeatRequest;
-import bg.deck.common.service.TableInviteService;
-import org.springframework.web.bind.annotation.PutMapping;
 
 /**
  * Friends: the list, requests, and challenges to a game. Every change answers
@@ -44,6 +45,12 @@ public class FriendController {
     @GetMapping
     public ResponseEntity<FriendsResponse> page() {
         return ResponseEntity.ok(friendsService.pageOf(AuthenticatedUser.username()));
+    }
+
+    /** A friend's record at every game: read only when the friend is opened. */
+    @GetMapping("/{username}/ranks")
+    public ResponseEntity<FriendRanksResponse> ranks(@PathVariable String username) {
+        return ResponseEntity.ok(friendsService.ranksOf(AuthenticatedUser.username(), username));
     }
 
     @GetMapping("/search")
