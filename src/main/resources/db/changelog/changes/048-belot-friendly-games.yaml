@@ -1,0 +1,26 @@
+databaseChangeLog:
+  # A belot game four friends started from a table invitation: it moves no
+  # rating and no record, as friendly santase and tabla games do (047). Not
+  # null with a default of false, so every table that exists — and every one
+  # matchmaking opens — stays an ordinary ranked game. Adding a column with a
+  # default touches no existing value.
+  - changeSet:
+      id: 048-belot-friendly-games
+      author: Blagovest Kirilov
+      comment: belot.game.friendly, a private table of four friends that does not count
+      changes:
+        - addColumn:
+            schemaName: belot
+            tableName: game
+            columns:
+              - column:
+                  name: friendly
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: belot
+            tableName: game
+            columnName: friendly

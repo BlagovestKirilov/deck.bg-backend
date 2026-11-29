@@ -28,6 +28,7 @@ public class FriendsService {
     private final PresenceService presenceService;
     private final List<GameRecordProvider> records;
     private final WebSocketService webSocketService;
+    private final TableInviteService tableInviteService;
 
     /**
      * The page after this player changed something, and word to every other
@@ -50,7 +51,8 @@ public class FriendsService {
                 .toList();
         return new FriendsResponse(friends, links.incoming(), links.outgoing(),
                 challengeService.incomingFor(me).orElse(null),
-                challengeService.outgoingFor(me).orElse(null));
+                challengeService.outgoingFor(me).orElse(null),
+                tableInviteService.tableOf(me).orElse(null));
     }
 
     private FriendView viewOf(String username) {

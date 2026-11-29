@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
+import bg.deck.common.constant.ExceptionConstants;
+import bg.deck.common.exception.BadRequestException;
+import java.util.Map;
 
 /**
  * Tables: the only place {@link BelotGameRepository} is spoken to.
@@ -77,6 +80,32 @@ public class BelotTableService {
             events.publishEvent(playersOf(table));
         }
         return belotGameRepository.save(table);
+    }
+
+    /**
+     * Opens a private table for four friends, every seat taken: a friendly
+     * game, which matchmaking never offers a seat at. Under the same lock as
+     * {@link #join}, so none of the four can be sat down somewhere else in the
+     * same moment; one who already is at a table refuses it for all four.
+     */
+    @Transactional
+    public BelotGame openFriendly(Map<Seat, String> players) {
+        takeTheMatchmakingLock();
+        for (String username : players.values()) {
+            if (belotGameRepository.findUnfinishedGameOf(username).isPresent()) {
+                throw new BadRequestException(ExceptionConstants.TABLE_PLAYER_BUSY);
+            }
+        }
+        BelotGame table = openTable();
+        table.setFriendly(true);
+        players.forEach((seat, username) -> table.add(new BelotSeat(seat, username)));
+        table.setStatus(BelotGameStatus.PLAYING);
+        // The one who gathered the table sits south and deals the first hand.
+        table.setDealerSeat(Seat.SOUTH);
+        BelotGame saved = belotGameRepository.save(table);
+        log.info("Belot: friendly table {} for {}", saved.getId(), players);
+        events.publishEvent(playersOf(saved));
+        return saved;
     }
 
     /** The table this player is at, if any. */
@@ -274,10 +303,11 @@ public class BelotTableService {
         return belotGameRepository.countByStatus(BelotGameStatus.PLAYING);
     }
 
-    /** Games dealt at tables opened since then — for the dashboard. */
+    /** Games dealt at tables opened since then, friendly or ranked — for the dashboard. */
     @Transactional(readOnly = true)
-    public long countStartedSince(Instant since) {
-        return belotGameRepository.countByCreatedAtGreaterThanEqualAndStatusNot(since, BelotGameStatus.WAITING);
+    public long countStartedSince(Instant since, boolean friendly) {
+        return belotGameRepository.countByCreatedAtGreaterThanEqualAndStatusNotAndFriendly(
+                since, BelotGameStatus.WAITING, friendly);
     }
 
     /** Games finished since then — for the dashboard. */

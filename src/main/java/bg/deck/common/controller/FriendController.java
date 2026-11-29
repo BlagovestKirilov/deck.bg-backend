@@ -22,6 +22,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
+import bg.deck.common.model.request.TableInviteRequest;
+import bg.deck.common.model.request.TableSeatRequest;
+import bg.deck.common.service.TableInviteService;
+import org.springframework.web.bind.annotation.PutMapping;
 
 /**
  * Friends: the list, requests, and challenges to a game. Every change answers
@@ -35,6 +39,7 @@ public class FriendController {
     private final FriendsService friendsService;
     private final FriendshipService friendshipService;
     private final ChallengeService challengeService;
+    private final TableInviteService tableInviteService;
 
     @GetMapping
     public ResponseEntity<FriendsResponse> page() {
@@ -97,6 +102,44 @@ public class FriendController {
     public ResponseEntity<FriendsResponse> cancelChallenge(@PathVariable UUID id) {
         String me = AuthenticatedUser.username();
         challengeService.cancel(me, id);
+        return ResponseEntity.ok(friendsService.changedBy(me));
+    }
+
+    /** Gathers a table of four: three friends asked to the seats around this player. */
+    @PostMapping("/tables")
+    public ResponseEntity<FriendsResponse> gatherTable(@Valid @RequestBody TableInviteRequest request) {
+        String me = AuthenticatedUser.username();
+        tableInviteService.invite(me, request.game(), request.partner(), request.left(), request.right());
+        return ResponseEntity.ok(friendsService.changedBy(me));
+    }
+
+    @PostMapping("/tables/{id}/accept")
+    public ResponseEntity<FriendsResponse> acceptTable(@PathVariable UUID id) {
+        String me = AuthenticatedUser.username();
+        tableInviteService.accept(me, id);
+        return ResponseEntity.ok(friendsService.changedBy(me));
+    }
+
+    @PostMapping("/tables/{id}/decline")
+    public ResponseEntity<FriendsResponse> declineTable(@PathVariable UUID id) {
+        String me = AuthenticatedUser.username();
+        tableInviteService.decline(me, id);
+        return ResponseEntity.ok(friendsService.changedBy(me));
+    }
+
+    /** Gives a seat nobody has taken to another friend. */
+    @PutMapping("/tables/{id}/seats")
+    public ResponseEntity<FriendsResponse> replaceSeat(@PathVariable UUID id,
+                                                       @Valid @RequestBody TableSeatRequest request) {
+        String me = AuthenticatedUser.username();
+        tableInviteService.replace(me, id, request.role(), request.username());
+        return ResponseEntity.ok(friendsService.changedBy(me));
+    }
+
+    @DeleteMapping("/tables/{id}")
+    public ResponseEntity<FriendsResponse> cancelTable(@PathVariable UUID id) {
+        String me = AuthenticatedUser.username();
+        tableInviteService.cancel(me, id);
         return ResponseEntity.ok(friendsService.changedBy(me));
     }
 }

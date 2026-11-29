@@ -24,6 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * Challenges between friends: one friend invites another to a game, and an
@@ -47,6 +48,11 @@ public class ChallengeService {
     private final WebSocketService webSocketService;
     private final List<ChallengeStarter> starters;
     private final ApplicationEventPublisher events;
+    /**
+     * Asked lazily: table invitations ask this service the same question the
+     * other way round, and a player is in one invitation of either kind.
+     */
+    private final ObjectProvider<TableInviteService> tableInvites;
 
     private final Map<UUID, ChallengeView> open = new ConcurrentHashMap<>();
 
@@ -68,7 +74,7 @@ public class ChallengeService {
         if (presenceService.playing(to).isPresent()) {
             throw new BadRequestException(String.format(ExceptionConstants.CHALLENGE_BUSY, to));
         }
-        if (involved(from).isPresent() || involved(to).isPresent()) {
+        if (involved(from).isPresent() || involved(to).isPresent() || atATable(from) || atATable(to)) {
             throw new BadRequestException(ExceptionConstants.CHALLENGE_ALREADY_OPEN);
         }
 
@@ -119,6 +125,11 @@ public class ChallengeService {
                 FriendEvent.about(FriendEventType.CHALLENGE_CANCELLED, challenge, me));
     }
 
+    /** True while this player has a challenge open, either way. */
+    public boolean involves(String username) {
+        return involved(username).isPresent();
+    }
+
     /** The challenge waiting for this player's answer, if any. */
     public Optional<ChallengeView> incomingFor(String username) {
         return open.values().stream().filter(challenge -> challenge.to().equals(username)).findFirst();
@@ -149,6 +160,11 @@ public class ChallengeService {
         FriendEvent expired = FriendEvent.about(FriendEventType.CHALLENGE_EXPIRED, challenge, challenge.to());
         webSocketService.notifyFriends(challenge.from(), expired);
         webSocketService.notifyFriends(challenge.to(), expired);
+    }
+
+    private boolean atATable(String username) {
+        TableInviteService tables = tableInvites.getIfAvailable();
+        return tables != null && tables.involves(username);
     }
 
     private Optional<ChallengeView> involved(String username) {

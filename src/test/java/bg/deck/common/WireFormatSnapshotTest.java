@@ -100,6 +100,10 @@ import java.util.TreeSet;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import bg.deck.common.model.response.TableInviteView;
+import bg.deck.common.model.response.TableSeatView;
+import bg.deck.common.enums.TableRole;
+import bg.deck.common.enums.TableSeatStatus;
 
 /**
  * The JSON the server sends and reads, pinned.
@@ -224,7 +228,7 @@ class WireFormatSnapshotTest {
                                 new BelotPlayedCard(Seat.SOUTH, new Card(Suit.HEARTS, Rank.KING))),
                         Seat.EAST),
                 12,
-                91, 64, 0));
+                91, 64, 0, true));
 
         out.put("ReactionResponse", new ReactionResponse("petko91", Reaction.RED_CARD));
         ChallengeView challenge = new ChallengeView(ID, "petko91", "gosho", "SANTASE",
@@ -234,7 +238,12 @@ class WireFormatSnapshotTest {
                         Map.of("SANTASE", new GameStatsDTO(12, 7, "GOLD", 0)))),
                 List.of(new FriendRequestView(ID, "ivan")),
                 List.of(new FriendRequestView(ID, "ninja2011")),
-                challenge, null));
+                challenge, null,
+                new TableInviteView(ID, "BELOT", "petko91",
+                        List.of(new TableSeatView(TableRole.PARTNER, "gosho", TableSeatStatus.ACCEPTED),
+                                new TableSeatView(TableRole.LEFT, "ivan", TableSeatStatus.INVITED),
+                                new TableSeatView(TableRole.RIGHT, "maria", TableSeatStatus.DECLINED)),
+                        Instant.parse("2026-11-21T19:33:00Z"))));
         out.put("FriendEvent", FriendEvent.about(FriendEventType.CHALLENGE, challenge, "petko91"));
         out.put("FriendEventStarted", FriendEvent.started("SANTASE", ID, "gosho"));
         out.put("ChallengeAcceptedResponse", new ChallengeAcceptedResponse("TABLA", ID));

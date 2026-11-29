@@ -45,6 +45,12 @@ public class ExceptionConstants {
     public static final String CHALLENGE_GONE = "Поканата за игра вече не е активна.";
     public static final String CHALLENGE_GAME_UNKNOWN = "На тази игра не може да се кани.";
     public static final String CHALLENGE_PLAYER_BUSY = "Някой от двамата вече е в игра.";
+    public static final String TABLE_SEATS_DISTINCT = "Изберете трима различни приятели.";
+    public static final String TABLE_GONE = "Поканата за масата вече не е активна.";
+    public static final String TABLE_NOT_HOST = "Само поканилият може да променя масата.";
+    public static final String TABLE_SEAT_TAKEN = "Това място вече е заето.";
+    public static final String TABLE_PLAYER_INVITED = "%s вече има отворена покана за игра.";
+    public static final String TABLE_PLAYER_BUSY = "Някой от четиримата вече е в игра.";
     public static final String CARD_NOT_FOUND_FOR_REPLACING = "Card not found for replacing for player %s.";
     public static final String NO_ACTIVE_GAME = "No active game found for %s.";
     public static final String DECK_SIZE_EXCEPTION = "Deck size must be greater than %s and less than %s.";

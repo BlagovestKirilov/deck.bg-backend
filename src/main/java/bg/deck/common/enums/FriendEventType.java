@@ -31,5 +31,15 @@ public enum FriendEventType {
      * This player changed something themself, from one of their screens: the
      * others they have open read the list again. Says nothing to show.
      */
-    SYNC
+    SYNC,
+    /** A friend invites this player to a seat at a table of four. */
+    TABLE_INVITE,
+    /** Someone at this player's table answered, or a seat changed hands. */
+    TABLE_UPDATED,
+    /** Someone turned down a seat at the table this player is gathering. */
+    TABLE_DECLINED,
+    /** The table was given up before it started, or this player's seat was given to another. */
+    TABLE_CANCELLED,
+    /** Three minutes went by with a seat still empty. */
+    TABLE_EXPIRED
 }

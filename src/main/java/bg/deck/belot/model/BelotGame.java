@@ -40,6 +40,14 @@ public class BelotGame extends BaseEntity {
     @Column(nullable = false, length = 20)
     private BelotGameStatus status = BelotGameStatus.WAITING;
 
+    /**
+     * A private table of four friends, gathered by an invitation: it moves no
+     * rating and no record, and matchmaking never seats anyone at it — it is
+     * full from the moment it is opened.
+     */
+    @Column(nullable = false)
+    private boolean friendly = false;
+
     /** Whose deal it is. Null until the table is full. */
     @Enumerated(EnumType.STRING)
     @Column(name = "dealer_seat", length = 10)
