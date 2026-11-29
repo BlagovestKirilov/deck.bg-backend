@@ -95,7 +95,10 @@ public class SantaseTurnTimer {
 
     private void rearmAfterRestart(SantaseGame game) {
         try {
-            if (hasRunOut(game) && game.getTurnClock() != null) {
+            // A cut that ran out while the server was down is made at once,
+            // as it would have been: it costs nobody anything. Only a turn is
+            // given back.
+            if (hasRunOut(game) && game.getTurnClock() != null && !game.getState().isAwaitingCut()) {
                 game.getTurnClock().extendNextMoveTime();
                 santaseTableService.saveGame(game);
                 webSocketUtilService.updateGameState(game);

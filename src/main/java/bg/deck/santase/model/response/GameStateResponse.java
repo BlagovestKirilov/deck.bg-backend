@@ -60,6 +60,12 @@ public record GameStateResponse(
         /** Where it was cut, once it is: every screen shows the same cut. */
         Integer cutAt,
         /** Which deal of the game this is, from 1. */
-        int dealNumber
+        int dealNumber,
+        /**
+         * The cutter's clock, while the deck waits to be cut: both screens show
+         * it burning down, and the server cuts when it runs out.
+         */
+        Instant cutStartedAt,
+        Instant cutDeadline
 ) {
 }

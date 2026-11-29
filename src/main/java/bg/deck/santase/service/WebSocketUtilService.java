@@ -127,6 +127,8 @@ public class WebSocketUtilService {
                 .awaitingCut(state.isAwaitingCut())
                 .cutAt(state.getCutAt())
                 .dealNumber(state.getDealNumber())
+                .cutStartedAt(state.cutStartedAt())
+                .cutDeadline(state.cutDeadline())
                 .build();
     }
 }

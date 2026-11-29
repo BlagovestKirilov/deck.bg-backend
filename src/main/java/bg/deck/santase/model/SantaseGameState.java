@@ -41,9 +41,9 @@ public class SantaseGameState extends BaseEntity implements TurnClock {
     /**
      * How long the player cutting has before the deck is cut for them. The
      * cut changes nothing - the cards were dealt before it - so running out
-     * of time for it costs nothing either.
+     * of time for it costs nothing either. Belot's cut has the same.
      */
-    public static final int CUT_SECONDS = 12;
+    public static final int CUT_SECONDS = 8;
 
     /**
      * How long the deal takes to be played out on the screens after the cut:
@@ -102,6 +102,16 @@ public class SantaseGameState extends BaseEntity implements TurnClock {
     /** The deck is dealt and waits for the player who leads to cut it. */
     public boolean isAwaitingCut() {
         return this.cutAt == null;
+    }
+
+    /** When the cutter's time began, while the deck waits to be cut; null otherwise. */
+    public Instant cutStartedAt() {
+        return isAwaitingCut() && nextMoveTime != null ? nextMoveTime.minusSeconds(CUT_SECONDS) : null;
+    }
+
+    /** When the deck is cut for a cutter who has not, while it waits; null otherwise. */
+    public Instant cutDeadline() {
+        return isAwaitingCut() ? nextMoveTime : null;
     }
 
     /** A new deal, waiting to be cut: the cutter has {@link #CUT_SECONDS} for it. */
