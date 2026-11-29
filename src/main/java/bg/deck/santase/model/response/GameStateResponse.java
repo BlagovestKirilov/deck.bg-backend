@@ -47,6 +47,19 @@ public record GameStateResponse(
          * rather than seconds, so a reload shows the same bar.
          */
         Instant opponentTurnStartedAt,
-        Instant opponentDeadline
+        Instant opponentDeadline,
+        /** The opponent is the computer: marked at the table. */
+        boolean opponentBot,
+        /** The game counts for nobody's rank: a challenge between friends, or practice against the computer. */
+        boolean friendly,
+        /**
+         * The deal's deck waits to be cut by the player on turn, who leads it;
+         * the other dealt it. Nothing may be played until it is.
+         */
+        boolean awaitingCut,
+        /** Where it was cut, once it is: every screen shows the same cut. */
+        Integer cutAt,
+        /** Which deal of the game this is, from 1. */
+        int dealNumber
 ) {
 }

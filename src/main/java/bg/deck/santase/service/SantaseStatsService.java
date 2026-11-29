@@ -3,6 +3,7 @@ package bg.deck.santase.service;
 import bg.deck.santase.model.SantaseGame;
 import bg.deck.santase.model.SantaseSeat;
 import bg.deck.common.constant.Constants;
+import bg.deck.common.constant.RankingConstants;
 import bg.deck.common.model.dto.AdminGameRecord;
 import bg.deck.common.model.dto.GameStatsDTO;
 import bg.deck.common.util.Elo;
@@ -57,8 +58,20 @@ public class SantaseStatsService {
             return;
         }
         SantaseSeat winner = game.getWinner();
+        SantaseSeat loser = game.getOpponent(winner);
+        // Against the computer: only the person's record moves, against the
+        // fixed rating the computer counts as. It keeps no record of its own.
+        if (winner.isBot() || loser.isBot()) {
+            SantaseSeat person = winner.isBot() ? loser : winner;
+            SantasePlayerStats mine = recordOf(person);
+            if (mine != null) {
+                Elo.settleAgainst(mine, RankingConstants.BOT_RATING, person.equals(winner));
+                santasePlayerStatsRepository.save(mine);
+            }
+            return;
+        }
         SantasePlayerStats won = recordOf(winner);
-        SantasePlayerStats lost = recordOf(game.getOpponent(winner));
+        SantasePlayerStats lost = recordOf(loser);
         Elo.settle(won, lost);
         if (won != null) {
             santasePlayerStatsRepository.save(won);
@@ -80,7 +93,7 @@ public class SantaseStatsService {
     }
 
     private SantasePlayerStats recordOf(SantaseSeat seat) {
-        if (seat == null || Constants.DELETED_PLAYER.equals(seat.getUsername())) {
+        if (seat == null || seat.isBot() || Constants.DELETED_PLAYER.equals(seat.getUsername())) {
             return null;
         }
         String username = seat.getUsername();

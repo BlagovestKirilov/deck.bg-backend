@@ -3,7 +3,11 @@ package bg.deck.santase.controller;
 import bg.deck.common.model.request.ReactionRequest;
 import bg.deck.common.model.response.SearchGameResponse;
 import bg.deck.santase.model.request.CardRequest;
+import bg.deck.santase.model.request.SantaseCutRequest;
 import bg.deck.santase.service.SantaseService;
+import bg.deck.santase.bot.SantaseBotGames;
+import bg.deck.common.util.AuthenticatedUser;
+import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,10 +23,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class SantaseController {
 
     private final SantaseService santaseService;
+    private final SantaseBotGames santaseBotGames;
 
     @PostMapping("/search")
     public ResponseEntity<Void> searchGame() {
         santaseService.searchGame();
+        return ResponseEntity.accepted().build();
+    }
+
+    /**
+     * A game against the computer: practice, which counts for nothing, or -
+     * {@code ranked=true}, for a player who has searched for a while and
+     * nobody came - one that counts for the rank. The game is announced on the
+     * search topic, as any found game is.
+     */
+    @PostMapping("/search-bot")
+    public ResponseEntity<Void> searchBot(@RequestParam(name = "ranked", defaultValue = "false") boolean ranked) {
+        santaseBotGames.start(AuthenticatedUser.username(), ranked);
         return ResponseEntity.accepted().build();
     }
 
@@ -42,6 +59,13 @@ public class SantaseController {
     @GetMapping("/state")
     public ResponseEntity<Void> state() {
         santaseService.getGameState();
+        return ResponseEntity.accepted().build();
+    }
+
+    /** Cut the deck of a new deal, when this player leads it. */
+    @PostMapping("/cut")
+    public ResponseEntity<Void> cut(@Valid @RequestBody SantaseCutRequest request) {
+        santaseService.cut(request.at());
         return ResponseEntity.accepted().build();
     }
 

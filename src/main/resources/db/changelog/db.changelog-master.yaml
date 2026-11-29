@@ -157,3 +157,15 @@ databaseChangeLog:
   # A tabla seat played by the computer.
   - include:
       file: db/changelog/changes/049-tabla-bot-seat.yaml
+
+  # A santase seat played by the computer.
+  - include:
+      file: db/changelog/changes/050-santase-bot-seat.yaml
+
+  # One 20 or 40 per lead in santase.
+  - include:
+      file: db/changelog/changes/051-santase-seat-announced.yaml
+
+  # The cut of each santase deal.
+  - include:
+      file: db/changelog/changes/052-santase-cut.yaml

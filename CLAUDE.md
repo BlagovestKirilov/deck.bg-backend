@@ -6,7 +6,14 @@ entities from the application class's package down, so it has to be above
 all four.
 
 - `bg.deck.santase` — `controller`, `service`, `repository`, `model` (`dto`,
-  `request`, `response`), `enums`, `exception`, `util`: its tables in schema
+  `request`, `response`, `event`), `bot` (the computer opponent:
+  `SantaseBotBrain` plays the open deck by rule and hands the last part to
+  `SantaseBotEndgame`, an exact search over the cards it has not seen;
+  `SantaseBotPlayer` plays the seat at a person's pace on `SantaseTurnMoved`,
+  `SantaseBotMoves` does one action per transaction through `SantaseService`'s
+  `…For(game, seat)` methods, `SantaseBotMemory` keeps the cards put aside by a
+  close (`SantaseDeckClosed`), `SantaseBotGames` starts the game; a seat's
+  `bot` column marks it), `enums`, `exception`, `util`: its tables in schema
   `santase` (`SantaseGame`, `SantaseSeat`, `SantaseGameState`, the records),
   its table (`SantaseTableService`), its seats (`SantaseSeatService`), its
   rules (`SantaseDealService`), its turn clock (`SantaseTurnTimer`) and its

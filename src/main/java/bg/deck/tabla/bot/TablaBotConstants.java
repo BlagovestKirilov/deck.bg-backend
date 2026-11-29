@@ -2,6 +2,9 @@ package bg.deck.tabla.bot;
 
 import lombok.experimental.UtilityClass;
 
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
 /**
  * The computer's name and its pace. Kept with the bot rather than in
  * {@code Constants}: nothing outside {@code bg.deck.tabla.bot} uses them.
@@ -10,10 +13,18 @@ import lombok.experimental.UtilityClass;
 public class TablaBotConstants {
 
     /**
-     * The name the board shows the computer by. Usernames are Latin letters
-     * and digits only, so no account can ever have it.
+     * The names the computer sits down under, one drawn at random for each
+     * game, so a regular sees a different opponent now and then. Cyrillic:
+     * usernames are Latin letters and digits only, so no account can ever
+     * have one. The table marks the seat as the computer's whatever its name.
      */
-    public static final String NAME = "Компютър";
+    public static final List<String> NAMES = List.of(
+            "Бай Пешо", "Кака Ели");
+
+    /** One of {@link #NAMES}, at random. */
+    public static String anyName() {
+        return NAMES.get(ThreadLocalRandom.current().nextInt(NAMES.size()));
+    }
 
     /** How long it "looks at the board" before its first action of a turn, in milliseconds. */
     public static final int THINK_MIN_MS = 1_000;

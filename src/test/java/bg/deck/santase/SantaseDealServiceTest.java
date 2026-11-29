@@ -110,6 +110,24 @@ class SantaseDealServiceTest {
             assertThat(p1.getScore()).isEqualTo(40);
             assertThat(p1.getBonus()).isEqualTo(40);
         }
+
+        @Test
+        @DisplayName("a second announcement before the card is played is refused and adds nothing")
+        void checkTwentyForty_Twice_Refused() {
+            state.setDeck(new ArrayList<>(Collections.nCopies(10, new Card())));
+            state.setTrumpCard(Card.builder().suit(Suit.CLUBS).build());
+
+            Card king = Card.builder().suit(Suit.CLUBS).rank(Rank.KING).build();
+            Card queen = Card.builder().suit(Suit.CLUBS).rank(Rank.QUEEN).build();
+            Card heartKing = Card.builder().suit(Suit.HEARTS).rank(Rank.KING).build();
+            Card heartQueen = Card.builder().suit(Suit.HEARTS).rank(Rank.QUEEN).build();
+            p1.getHand().addAll(List.of(king, queen, heartKing, heartQueen));
+
+            assertThat(santaseDealService.checkTwentyForty(game, p1, king)).isTrue();
+            assertThat(santaseDealService.checkTwentyForty(game, p1, queen)).as("the same pair").isFalse();
+            assertThat(santaseDealService.checkTwentyForty(game, p1, heartKing)).as("another pair").isFalse();
+            assertThat(p1.getScore()).isEqualTo(40);
+        }
     }
 
     @Nested

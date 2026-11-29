@@ -2,6 +2,8 @@ package bg.deck.santase.service;
 
 import bg.deck.common.constant.LogConstants;
 import bg.deck.common.exception.NoActiveGameFoundException;
+import bg.deck.common.exception.BadRequestException;
+import bg.deck.common.constant.ExceptionConstants;
 import bg.deck.santase.model.SantaseGame;
 import bg.deck.santase.model.SantaseSeat;
 import bg.deck.santase.enums.Rank;
@@ -25,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * The rules of сантасе: dealing, what may be played on what, taking a trick,
@@ -84,24 +87,29 @@ public class SantaseDealService {
      */
     public SantaseGame findGame(String username) {
         SantaseGame game = findGameByUsername(username);
+        requireLeadsWithDeckOpen(game, game.getPlayerByUsername(username));
+        return game;
+    }
 
-        SantaseSeat player = game.getPlayerByUsername(username);
-
+    /**
+     * Checks a seat may close the deck or exchange the nine now: it leads, it
+     * is its turn, the deck is not closed, and it has more than two cards and
+     * is not the untouched twelve.
+     */
+    public void requireLeadsWithDeckOpen(SantaseGame game, SantaseSeat player) {
         SantaseGameState state = game.getState();
 
         if (!state.getFirstTurnPlayer().equals(player)) {
-            throw new NotFirstInTurnException(username);
+            throw new NotFirstInTurnException(player.getUsername());
         }
 
         if (!state.isInTurn(player)) {
-            throw new NotInTurnException(username);
+            throw new NotInTurnException(player.getUsername());
         }
 
         if (state.getDeck().size() <= 2 || state.getDeck().size() == 12) {
             throw new DeckSizeException(2, 12);
         }
-
-        return game;
     }
 
     public void saveGameState(SantaseGameState gameState) {
@@ -288,7 +296,12 @@ public class SantaseDealService {
 
         game.getState().setDeck(getNewDeck());
 
-        if (trickWinner == null || trickWinner.equals(game.getSecondPlayer())) {
+        // The first deal: who leads, and so cuts, is drawn by lot. After it the
+        // loser of the last deal cuts and leads, and the winner deals.
+        if (trickWinner == null) {
+            trickWinner = ThreadLocalRandom.current().nextBoolean() ? game.getFirstPlayer() : game.getSecondPlayer();
+        }
+        if (trickWinner.equals(game.getSecondPlayer())) {
             game.getState().setFirstTurnPlayer(game.getFirstPlayer());
             game.getState().setInTurnPlayer(game.getFirstPlayer());
         } else {
@@ -302,6 +315,8 @@ public class SantaseDealService {
         game.getSecondPlayer().setScore(0);
         game.getFirstPlayer().setIsBlanked(true);
         game.getSecondPlayer().setIsBlanked(true);
+        game.getFirstPlayer().setAnnounced(false);
+        game.getSecondPlayer().setAnnounced(false);
         game.getState().setClosedByPlayer(null);
 
         // Deal 6 cards each
@@ -311,6 +326,35 @@ public class SantaseDealService {
         for (int i = 0; i < 3; i++) game.getSecondPlayer().getHand().add(game.getState().getDeck().removeFirst());
 
         game.getState().setTrumpCard(game.getState().getDeck().getLast());
+        game.getState().awaitCut();
+    }
+
+    /**
+     * The player cutting has not cut in time: the deck is cut for them, at a
+     * place of chance. Nothing is lost by it - the cut is only its picture.
+     */
+    @Transactional
+    public SantaseGame cutForAbsent(UUID gameId) {
+        SantaseGame game = santaseTableService.findGameById(gameId)
+                .orElseThrow(() -> new NoActiveGameFoundException(gameId.toString()));
+        if (game.getWinner() == null && game.getState().isAwaitingCut()) {
+            game.getState().cut(anyCutPlace());
+            santaseTableService.saveGame(game);
+            webSocketUtilService.updateGameState(game);
+        }
+        return game;
+    }
+
+    /** Somewhere in the deck: never the very top or bottom, which would not be a cut. */
+    public static int anyCutPlace() {
+        return ThreadLocalRandom.current().nextInt(2, SantaseGameState.DECK_SIZE - 1);
+    }
+
+    /** Nothing is played from a deck that has not been cut. */
+    public void requireCut(SantaseGame game) {
+        if (game.getState().isAwaitingCut()) {
+            throw new BadRequestException(ExceptionConstants.DECK_NOT_CUT);
+        }
     }
 
     protected List<Card> getNewDeck() {
@@ -365,6 +409,12 @@ public class SantaseDealService {
             return false;
         }
 
+        // Announced already on this lead: its card is still to be played.
+        if (player.isAnnounced()) {
+            log.warn("{} announced a second time before playing", player.getUsername());
+            return false;
+        }
+
         // Must play King OR Queen
         Rank played = playedCard.getRank();
         if (played != Rank.KING && played != Rank.QUEEN) {
@@ -388,6 +438,7 @@ public class SantaseDealService {
 
         player.setBonus(bonus);
         player.setScore(player.getScore() + bonus);
+        player.setAnnounced(true);
 
         hand.forEach(card -> {
             if (!card.equals(playedCard) && !card.equals(matchingPartner)) {

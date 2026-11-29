@@ -84,7 +84,7 @@ class TablaBotGameTest {
         TablaSeat player = started.getPlayerByUsername("petko91");
         TablaSeat computer = started.getOpponent(player);
         assertThat(computer.isBot()).isTrue();
-        assertThat(computer.getUsername()).isEqualTo(TablaBotConstants.NAME);
+        assertThat(computer.getUsername()).isIn(TablaBotConstants.NAMES);
         assertThat(started.isFriendly()).as("practice against the computer does not count").isTrue();
         assertThat(tabla.buildState(started, "petko91").opponentBot()).isTrue();
 
