@@ -1,7 +1,9 @@
-package bg.deck.santase.service;
+package bg.deck.santase.dashboard;
 
-import bg.deck.common.constant.Constants;
-import bg.deck.common.service.GameActivityProvider;
+import bg.deck.common.dashboard.DashboardConstants;
+import bg.deck.common.dashboard.GameActivityProvider;
+import bg.deck.santase.service.SantaseService;
+import bg.deck.santase.service.SantaseTableService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +30,7 @@ public class SantaseActivityProvider implements GameActivityProvider {
     @Override
     public long inProgress() {
         // Old games nobody finished are not being played.
-        return santaseTableService.countInProgress(Instant.now().minus(Constants.GAME_ABANDONED_AFTER));
+        return santaseTableService.countInProgress(Instant.now().minus(DashboardConstants.GAME_ABANDONED_AFTER));
     }
 
     @Override

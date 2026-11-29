@@ -1,6 +1,8 @@
-package bg.deck.common.service;
+package bg.deck.common.dashboard;
 
-import bg.deck.common.constant.Constants;
+import bg.deck.common.service.FriendshipService;
+import bg.deck.common.service.PresenceService;
+import bg.deck.common.service.UserAccountService;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tags;
@@ -19,9 +21,9 @@ import java.util.List;
  * <p>Every one is a gauge read when Grafana scrapes, about once a minute, so
  * nothing is counted in between and nothing is lost on a restart: the
  * database and the services already hold the truth. "Today" starts at
- * midnight in Sofia ({@link Constants#DAY_ZONE}). Challenges are the exception
- * — they live only in memory — and are counted as they happen, in
- * {@link ChallengeService}.
+ * midnight in Sofia ({@link DashboardConstants#DAY_ZONE}). Challenges are the
+ * exception — they live only in memory — and are counted as they happen, by
+ * {@link ChallengeMetrics}.
  */
 @RequiredArgsConstructor
 @Component
@@ -34,42 +36,42 @@ public class DeckMetrics implements MeterBinder {
 
     @Override
     public void bindTo(MeterRegistry registry) {
-        Gauge.builder(Constants.METRIC_PLAYERS_ONLINE, presenceService::onlineCount)
+        Gauge.builder(DashboardConstants.METRIC_PLAYERS_ONLINE, presenceService::onlineCount)
                 .description("Players with a screen open now").register(registry);
 
         for (GameActivityProvider game : games) {
-            Tags tags = Tags.of(Constants.METRIC_TAG_GAME, game.code());
-            Gauge.builder(Constants.METRIC_PLAYERS_SEARCHING, game::searching).tags(tags)
+            Tags tags = Tags.of(DashboardConstants.METRIC_TAG_GAME, game.code());
+            Gauge.builder(DashboardConstants.METRIC_PLAYERS_SEARCHING, game::searching).tags(tags)
                     .description("Players waiting for an opponent or a table").register(registry);
-            Gauge.builder(Constants.METRIC_GAMES_IN_PROGRESS, game::inProgress).tags(tags)
+            Gauge.builder(DashboardConstants.METRIC_GAMES_IN_PROGRESS, game::inProgress).tags(tags)
                     .description("Games being played now").register(registry);
-            Gauge.builder(Constants.METRIC_GAMES_STARTED_TODAY, () -> game.startedSince(startOfToday(), false))
-                    .tags(tags.and(Constants.METRIC_TAG_FRIENDLY, "false"))
+            Gauge.builder(DashboardConstants.METRIC_GAMES_STARTED_TODAY, () -> game.startedSince(startOfToday(), false))
+                    .tags(tags.and(DashboardConstants.METRIC_TAG_FRIENDLY, "false"))
                     .description("Games started today").register(registry);
-            Gauge.builder(Constants.METRIC_GAMES_STARTED_TODAY, () -> game.startedSince(startOfToday(), true))
-                    .tags(tags.and(Constants.METRIC_TAG_FRIENDLY, "true"))
+            Gauge.builder(DashboardConstants.METRIC_GAMES_STARTED_TODAY, () -> game.startedSince(startOfToday(), true))
+                    .tags(tags.and(DashboardConstants.METRIC_TAG_FRIENDLY, "true"))
                     .description("Games started today").register(registry);
-            Gauge.builder(Constants.METRIC_GAMES_FINISHED_TODAY, () -> game.finishedSince(startOfToday()))
+            Gauge.builder(DashboardConstants.METRIC_GAMES_FINISHED_TODAY, () -> game.finishedSince(startOfToday()))
                     .tags(tags).description("Games finished today").register(registry);
         }
 
-        Gauge.builder(Constants.METRIC_ACCOUNTS, userAccountService::countAccounts)
+        Gauge.builder(DashboardConstants.METRIC_ACCOUNTS, userAccountService::countAccounts)
                 .description("Accounts").register(registry);
-        Gauge.builder(Constants.METRIC_ACCOUNTS_REGISTERED_TODAY,
+        Gauge.builder(DashboardConstants.METRIC_ACCOUNTS_REGISTERED_TODAY,
                         () -> userAccountService.countRegisteredSince(startOfToday()))
                 .description("Accounts made today").register(registry);
-        Gauge.builder(Constants.METRIC_ACCOUNTS_ACTIVE_TODAY,
+        Gauge.builder(DashboardConstants.METRIC_ACCOUNTS_ACTIVE_TODAY,
                         () -> userAccountService.countActiveSince(startOfToday()))
                 .description("Accounts that signed in or refreshed a session today").register(registry);
-        Gauge.builder(Constants.METRIC_FRIENDSHIPS, friendshipService::countFriendships)
+        Gauge.builder(DashboardConstants.METRIC_FRIENDSHIPS, friendshipService::countFriendships)
                 .description("Friendships").register(registry);
-        Gauge.builder(Constants.METRIC_FRIEND_REQUESTS_TODAY,
+        Gauge.builder(DashboardConstants.METRIC_FRIEND_REQUESTS_TODAY,
                         () -> friendshipService.countRequestsSince(startOfToday()))
                 .description("Friend requests made today").register(registry);
     }
 
     /** Midnight today, in Sofia. */
     static Instant startOfToday() {
-        return LocalDate.now(Constants.DAY_ZONE).atStartOfDay(Constants.DAY_ZONE).toInstant();
+        return LocalDate.now(DashboardConstants.DAY_ZONE).atStartOfDay(DashboardConstants.DAY_ZONE).toInstant();
     }
 }

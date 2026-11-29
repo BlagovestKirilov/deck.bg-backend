@@ -1,6 +1,8 @@
-package bg.deck.belot.service;
+package bg.deck.belot.dashboard;
 
-import bg.deck.common.service.GameActivityProvider;
+import bg.deck.common.dashboard.GameActivityProvider;
+import bg.deck.belot.service.BelotService;
+import bg.deck.belot.service.BelotTableService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

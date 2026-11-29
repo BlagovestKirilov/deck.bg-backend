@@ -1,4 +1,4 @@
-package bg.deck.common;
+package bg.deck.common.dashboard;
 
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +39,7 @@ class MetricsEndpointTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(body).contains("deck_players_online", "deck_accounts", "deck_friendships",
+        assertThat(body).contains("deck_players_online", "deck_accounts", "deck_friendships", "deck_challenges_total",
                 "deck_friend_requests_today", "deck_accounts_active_today");
         for (String game : new String[]{"SANTASE", "TABLA", "BELOT"}) {
             assertThat(body).contains("deck_games_in_progress{application=\"deck\",game=\"" + game + "\"}");
