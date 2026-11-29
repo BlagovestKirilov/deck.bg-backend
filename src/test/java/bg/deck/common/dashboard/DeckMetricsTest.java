@@ -1,6 +1,8 @@
-package bg.deck.common.service;
+package bg.deck.common.dashboard;
 
-import bg.deck.common.constant.Constants;
+import bg.deck.common.service.FriendshipService;
+import bg.deck.common.service.PresenceService;
+import bg.deck.common.service.UserAccountService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,18 +36,18 @@ class DeckMetricsTest {
         new DeckMetrics(presence, accounts, friendships, List.of(new Fixed("SANTASE"), new Fixed("TABLA")))
                 .bindTo(registry);
 
-        assertThat(gauge(Constants.METRIC_PLAYERS_ONLINE)).isEqualTo(7);
-        assertThat(registry.get(Constants.METRIC_GAMES_IN_PROGRESS).tag("game", "TABLA").gauge().value()).isEqualTo(5);
-        assertThat(registry.get(Constants.METRIC_GAMES_STARTED_TODAY).tags("game", "SANTASE", "friendly", "true")
+        assertThat(gauge(DashboardConstants.METRIC_PLAYERS_ONLINE)).isEqualTo(7);
+        assertThat(registry.get(DashboardConstants.METRIC_GAMES_IN_PROGRESS).tag("game", "TABLA").gauge().value()).isEqualTo(5);
+        assertThat(registry.get(DashboardConstants.METRIC_GAMES_STARTED_TODAY).tags("game", "SANTASE", "friendly", "true")
                 .gauge().value()).isEqualTo(1);
-        assertThat(registry.get(Constants.METRIC_GAMES_STARTED_TODAY).tags("game", "SANTASE", "friendly", "false")
+        assertThat(registry.get(DashboardConstants.METRIC_GAMES_STARTED_TODAY).tags("game", "SANTASE", "friendly", "false")
                 .gauge().value()).isEqualTo(9);
-        assertThat(gauge(Constants.METRIC_ACCOUNTS)).isEqualTo(25);
-        assertThat(gauge(Constants.METRIC_ACCOUNTS_ACTIVE_TODAY)).isEqualTo(11);
-        assertThat(gauge(Constants.METRIC_FRIEND_REQUESTS_TODAY)).isEqualTo(3);
+        assertThat(gauge(DashboardConstants.METRIC_ACCOUNTS)).isEqualTo(25);
+        assertThat(gauge(DashboardConstants.METRIC_ACCOUNTS_ACTIVE_TODAY)).isEqualTo(11);
+        assertThat(gauge(DashboardConstants.METRIC_FRIEND_REQUESTS_TODAY)).isEqualTo(3);
 
         Instant midnight = DeckMetrics.startOfToday();
-        assertThat(midnight.atZone(Constants.DAY_ZONE).toLocalTime().toSecondOfDay()).isZero();
+        assertThat(midnight.atZone(DashboardConstants.DAY_ZONE).toLocalTime().toSecondOfDay()).isZero();
         assertThat(midnight).isBeforeOrEqualTo(Instant.now());
     }
 

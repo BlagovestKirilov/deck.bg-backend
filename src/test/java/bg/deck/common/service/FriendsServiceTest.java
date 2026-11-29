@@ -22,7 +22,7 @@ class FriendsServiceTest {
     private final FriendshipService friendships = mock(FriendshipService.class);
     private final WebSocketService sockets = mock(WebSocketService.class);
     private final FriendsService friends = new FriendsService(friendships, mock(ChallengeService.class),
-            mock(PresenceService.class), List.of(), sockets);
+            mock(PresenceService.class), List.of(), sockets, mock(TableInviteService.class));
 
     @Test
     void aChangeTellsThePlayersOwnOtherScreens() {

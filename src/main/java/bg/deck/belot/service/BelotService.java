@@ -113,6 +113,25 @@ public class BelotService {
     }
 
     /**
+     * Seats four friends at a private table of their own and deals: a friendly
+     * game, which moves no rating and no record. Asked by a table invitation
+     * once all four have said yes.
+     *
+     * @return the new table's id
+     */
+    @Transactional
+    public UUID startFriendly(Map<Seat, String> players) {
+        players.values().forEach(username -> {
+            availabilityService.requireAvailable(BELOT, username);
+            belotPlayerService.ensureKnown(username);
+        });
+        BelotGame table = belotTableService.openFriendly(players);
+        dealNext(table, Duration.ZERO);
+        tellEveryone(table);
+        return table.getId();
+    }
+
+    /**
      * This player's own view again — a reload, or a reconnect.
      *
      * <p>Returned, so the screen can draw the table from the answer before its
@@ -478,7 +497,8 @@ public class BelotService {
                 deal.isPresent() ? deal.get().getCutAt() : Integer.valueOf(0),
                 table.getNorthSouthScore(),
                 table.getEastWestScore(),
-                table.getHangingPoints());
+                table.getHangingPoints(),
+                table.isFriendly());
     }
 
     /**

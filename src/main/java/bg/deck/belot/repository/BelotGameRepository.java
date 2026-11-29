@@ -51,8 +51,9 @@ public interface BelotGameRepository extends JpaRepository<BelotGame, UUID> {
     /** Tables in this state. */
     long countByStatus(BelotGameStatus status);
 
-    /** Tables opened since then that are no longer waiting: a game was dealt. */
-    long countByCreatedAtGreaterThanEqualAndStatusNot(Instant since, BelotGameStatus status);
+    /** Tables opened since then that are no longer waiting — a game was dealt —, friendly or ranked. */
+    long countByCreatedAtGreaterThanEqualAndStatusNotAndFriendly(Instant since, BelotGameStatus status,
+                                                                 boolean friendly);
 
     /** Tables in this state, last changed since then — FINISHED ones, finished since then. */
     long countByStatusAndUpdatedAtGreaterThanEqual(BelotGameStatus status, Instant since);

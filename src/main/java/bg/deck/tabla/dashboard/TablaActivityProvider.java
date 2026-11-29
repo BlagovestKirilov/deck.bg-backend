@@ -1,7 +1,9 @@
-package bg.deck.tabla.service;
+package bg.deck.tabla.dashboard;
 
-import bg.deck.common.constant.Constants;
-import bg.deck.common.service.GameActivityProvider;
+import bg.deck.common.dashboard.DashboardConstants;
+import bg.deck.common.dashboard.GameActivityProvider;
+import bg.deck.tabla.service.TablaService;
+import bg.deck.tabla.service.TablaUtilService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +30,7 @@ public class TablaActivityProvider implements GameActivityProvider {
     @Override
     public long inProgress() {
         // Old games nobody finished are not being played.
-        return tablaUtilService.countInProgress(Instant.now().minus(Constants.GAME_ABANDONED_AFTER));
+        return tablaUtilService.countInProgress(Instant.now().minus(DashboardConstants.GAME_ABANDONED_AFTER));
     }
 
     @Override

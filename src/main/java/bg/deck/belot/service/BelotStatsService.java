@@ -52,7 +52,8 @@ public class BelotStatsService {
     @Transactional
     public void record(BelotGame game) {
         Team winner = game.getWinnerTeam();
-        if (winner == null) {
+        // A friendly table counts for nobody: no rating, no win, no loss.
+        if (winner == null || game.isFriendly()) {
             return;
         }
 

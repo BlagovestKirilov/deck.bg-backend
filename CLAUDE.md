@@ -28,10 +28,7 @@ all four.
   `BasePlayerStats`), the profile's question to each game
   (`GameRecordProvider`), the admin page's (`GameAdminView`) and the friends
   list's (`PlayingProvider` — is this player at a table — and
-  `ChallengeStarter` — seat two friends at a friendly game) and the Grafana
-  dashboard's (`GameActivityProvider` — searching, in progress, started and
-  finished today — published by `DeckMetrics` at `/actuator/prometheus`, on
-  the management port 8081 in prod; the dashboard is `grafana/`). A game
+  `ChallengeStarter` — seat two friends at a friendly game). A game
   package may use `common`; **`common` imports no game package**, and
   `CommonStandsAloneTest` fails if it does. What common needs from a game it
   gets through an interface the game implements (`GameRecordProvider`,
@@ -40,6 +37,27 @@ all four.
 
 Every game works by the same three rules — see **The game seams** below
 before writing anything in one.
+
+## The dashboard
+
+**Code that exists only for the Grafana dashboard lives in a `dashboard`
+package, never mixed into the others**: `bg.deck.common.dashboard`
+(`DeckMetrics` — the gauges at `/actuator/prometheus` —, `ChallengeMetrics`,
+`GameActivityProvider`, `DashboardConstants` for its metric names) and one per
+game (`bg.deck.santase.dashboard.SantaseActivityProvider`, and tabla's and
+belot's), as `GameRecordProvider` is implemented per game so `common` still
+imports no game. Its names live in `DashboardConstants`, not `Constants`.
+
+What cannot move is the counting itself: a table is read only by the service
+that owns it, so the small `count…` methods (`countInProgress`,
+`countActiveSince`, `onlineCount`, `searchingCount` …) stay on those services,
+and the dashboard asks them like any other caller. A service never imports the
+dashboard: when it has something to count that lives only in memory, it
+publishes an event (`ChallengeEvent`) and the dashboard listens.
+
+Actuator runs on the management port 8081 in prod, published to the server's
+127.0.0.1 only; nginx never forwards it. The dashboard JSON and the Alloy
+config are in `grafana/`.
 
 ## One repository, one service
 

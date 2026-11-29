@@ -174,6 +174,20 @@ class BelotStatsTest {
     }
 
     @Test
+    @DisplayName("a friendly table writes nothing, whoever wins it")
+    void friendlyCountsForNobody() {
+        BelotGame game = aFinishedGame("north", "east", "south", "west");
+        game.setFriendly(true);
+        games.save(game);
+
+        stats.record(game);
+        entityManager.flush();
+
+        assertTrue(records.findByUsername("north").isEmpty());
+        assertTrue(records.findByUsername("east").isEmpty());
+    }
+
+    @Test
     @DisplayName("an unfinished table writes nothing")
     void noWinnerNoRecord() {
         BelotGame game = new BelotGame();

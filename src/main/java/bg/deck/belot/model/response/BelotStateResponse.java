@@ -70,7 +70,9 @@ public record BelotStateResponse(
         Integer cutAt,
         int northSouthScore,
         int eastWestScore,
-        int hangingPoints
+        int hangingPoints,
+        /** A private table of friends: it moves no rating. */
+        boolean friendly
 ) {
 
     public BelotStateResponse {

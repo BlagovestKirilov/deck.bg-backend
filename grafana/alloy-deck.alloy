@@ -25,7 +25,25 @@ loki.source.docker "deck_containers" {
   targets       = discovery.docker.deck_containers.targets
   relabel_rules = discovery.relabel.deck_containers.rules
   labels        = {"job" = "docker", "instance" = "deck-1"}
-  forward_to    = [loki.write.LOGS_WRITER.receiver]
+  forward_to    = [loki.process.deck_levels.receiver]
+}
+
+// The backend's real log level (Spring writes it after the time), as the
+// "level" label Grafana reads, instead of guessing from words in the line —
+// it took an INFO line saying "6 transport error" for an error.
+loki.process "deck_levels" {
+  // The backend colours its log (ANSI codes): strip them, so the level can be read.
+  stage.replace {
+    expression = `(\x1b\[[0-9;]*m)`
+    replace    = ""
+  }
+  stage.regex {
+    expression = `^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (?P<level>TRACE|DEBUG|INFO|WARN|ERROR)\s`
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.LOGS_WRITER.receiver]
 }
 
 // ---------------------------------------------------------------- backend metrics

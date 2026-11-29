@@ -1143,7 +1143,7 @@
         "x": 18,
         "y": 22
       },
-      "description": "",
+      "description": "Counted in memory from the last start; each outcome starts at 0.",
       "targets": [
         {
           "refId": "A",
@@ -1826,7 +1826,7 @@
             "type": "loki",
             "uid": "${DS_LOKI}"
           },
-          "expr": "sum(count_over_time({container=\"santase_backend\"} |= \"ERROR\" [5m]))",
+          "expr": "sum(count_over_time({container=\"santase_backend\", level=\"ERROR\"} [5m])) or vector(0)",
           "legendFormat": "ERROR lines"
         }
       ],
@@ -2373,7 +2373,7 @@
             "type": "loki",
             "uid": "${DS_LOKI}"
           },
-          "expr": "{container=\"santase_backend\"} |~ \"ERROR|WARN|Exception\""
+          "expr": "{container=\"santase_backend\", level=~\"WARN|ERROR\"}"
         }
       ],
       "options": {

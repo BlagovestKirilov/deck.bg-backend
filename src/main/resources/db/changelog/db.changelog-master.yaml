@@ -149,3 +149,7 @@ databaseChangeLog:
   # A game between friends, started by a challenge: it does not count.
   - include:
       file: db/changelog/changes/047-friendly-games.yaml
+
+  # A belot table of four friends, started by an invitation: it does not count.
+  - include:
+      file: db/changelog/changes/048-belot-friendly-games.yaml

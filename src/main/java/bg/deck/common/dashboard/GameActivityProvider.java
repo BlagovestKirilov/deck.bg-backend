@@ -1,4 +1,4 @@
-package bg.deck.common.service;
+package bg.deck.common.dashboard;
 
 import java.time.Instant;
 
@@ -6,8 +6,8 @@ import java.time.Instant;
  * One game's numbers for the dashboard: who is waiting for an opponent, what
  * is being played now, and what was played since a moment.
  *
- * <p>Implemented by each game in its own package, as {@link PlayingProvider}
- * is, so {@link DeckMetrics} can publish them without {@code common} knowing
+ * <p>Implemented by each game in its own {@code dashboard} package, as
+ * {@link bg.deck.common.service.PlayingProvider} is in its service package, so {@link DeckMetrics} can publish them without {@code common} knowing
  * which games there are. Each count goes through the service that owns the
  * table it reads.
  */

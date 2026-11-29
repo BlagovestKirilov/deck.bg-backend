@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * A player's friends page: their friends, the requests either way, and the
- * challenge open to or from them, if there is one.
+ * challenge open to or from them, if there is one, and the table of four
+ * they are gathering or are asked to, if there is one.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record FriendsResponse(
@@ -14,6 +15,7 @@ public record FriendsResponse(
         List<FriendRequestView> incoming,
         List<FriendRequestView> outgoing,
         ChallengeView incomingChallenge,
-        ChallengeView outgoingChallenge
+        ChallengeView outgoingChallenge,
+        TableInviteView table
 ) {
 }

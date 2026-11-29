@@ -25,7 +25,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.springframework.beans.factory.ObjectProvider;
 
 @DisplayName("Challenges between friends")
 class ChallengeServiceTest {
@@ -48,7 +48,7 @@ class ChallengeServiceTest {
         when(presence.isOnline(any())).thenReturn(true);
         when(presence.playing(any())).thenReturn(Optional.empty());
         challenges = new ChallengeService(friendships, presence, availability, socket, List.of(santase),
-                new SimpleMeterRegistry());
+                event -> { }, noTables());
     }
 
     @Test
@@ -132,5 +132,11 @@ class ChallengeServiceTest {
         ArgumentCaptor<FriendEvent> event = ArgumentCaptor.forClass(FriendEvent.class);
         verify(socket, atLeastOnce()).notifyFriends(eq(username), event.capture());
         return event.getAllValues().getLast();
+    }
+
+    /** No table invitations in these tests: nobody is at one. */
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<TableInviteService> noTables() {
+        return mock(ObjectProvider.class);
     }
 }
