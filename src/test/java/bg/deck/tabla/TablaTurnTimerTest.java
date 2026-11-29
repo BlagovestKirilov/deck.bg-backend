@@ -33,7 +33,7 @@ class TablaTurnTimerTest {
     private final ExecutorService virtualThreads = Executors.newVirtualThreadPerTaskExecutor();
     private final TablaUtilService tabla = mock(TablaUtilService.class);
     private final TablaTurnTimer timers =
-            new TablaTurnTimer(new DeadlineTimer(scheduler, virtualThreads), tabla);
+            new TablaTurnTimer(new DeadlineTimer(scheduler, virtualThreads), tabla, event -> { });
 
     private final UUID gameId = UUID.randomUUID();
     private final AtomicReference<Instant> deadline = new AtomicReference<>(Instant.now().minusSeconds(1));

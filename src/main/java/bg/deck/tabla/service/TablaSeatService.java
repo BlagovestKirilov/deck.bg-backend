@@ -33,6 +33,16 @@ public class TablaSeatService {
     }
 
     /**
+     * A seat for the computer, under the name the board shows it by. It has no
+     * account: the name cannot be registered, as usernames are Latin letters
+     * and digits only.
+     */
+    @Transactional
+    public TablaSeat newBotSeat(String name) {
+        return tablaSeatRepository.save(TablaSeat.builder().username(name).bot(true).build());
+    }
+
+    /**
      * A deleted account's seats keep their games, under the tombstone name: a
      * finished game still names who sat in it, and the old name is free for
      * somebody else who must not inherit these seats.

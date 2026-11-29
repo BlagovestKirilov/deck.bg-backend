@@ -12,7 +12,12 @@ all four.
   rules (`SantaseDealService`), its turn clock (`SantaseTurnTimer`) and its
   own errors.
 - `bg.deck.tabla` — `controller`, `service`, `repository`, `model` (`dto`,
-  `request`, `response`), `engine` (the backgammon rules), `enums`,
+  `request`, `response`, `event`), `engine` (the backgammon rules), `bot`
+  (the computer opponent: `TablaBotBrain` chooses a roll's play from the
+  engine's legal moves, `TablaBotPlayer` plays the seat at a person's pace on
+  `TablaTurnMoved`, `TablaBotMoves` does one action per transaction through
+  `TablaService`'s `…For(game, seat)` methods, `TablaBotGames` starts a
+  friendly game against it; a seat's `bot` column marks it), `enums`,
   `exception`: its tables in schema `tabla` (`TablaGame`, `TablaSeat`,
   `TablaGameState`, the records), its table and lifecycle
   (`TablaUtilService`), its seats (`TablaSeatService`) and its turn clock

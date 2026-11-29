@@ -32,4 +32,9 @@ public class TablaSeat extends BaseEntity {
     private String username;
 
     private Integer inactivityCount;
+
+    /** Played by the computer ({@code bg.deck.tabla.bot}), not by a person. */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean bot = false;
 }

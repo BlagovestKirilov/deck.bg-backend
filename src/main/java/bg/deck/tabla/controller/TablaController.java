@@ -4,6 +4,8 @@ import bg.deck.common.model.request.ReactionRequest;
 import bg.deck.common.model.response.SearchGameResponse;
 import bg.deck.tabla.model.request.MoveRequest;
 import bg.deck.tabla.service.TablaService;
+import bg.deck.tabla.bot.TablaBotGames;
+import bg.deck.common.util.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * Обикновена табла.
@@ -26,10 +29,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class TablaController {
 
     private final TablaService tablaService;
+    private final TablaBotGames tablaBotGames;
 
     @PostMapping("/search")
     public ResponseEntity<Void> search() {
         tablaService.searchGame();
+        return ResponseEntity.accepted().build();
+    }
+
+    /**
+     * A game against the computer: practice, which counts for nothing, or -
+     * {@code ranked=true}, for a player who has searched for a while and
+     * nobody came - one that counts for the rank. The game is announced on the
+     * search topic, as any found game is.
+     */
+    @PostMapping("/search-bot")
+    public ResponseEntity<Void> searchBot(@RequestParam(name = "ranked", defaultValue = "false") boolean ranked) {
+        tablaBotGames.start(AuthenticatedUser.username(), ranked);
         return ResponseEntity.accepted().build();
     }
 

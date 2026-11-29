@@ -449,6 +449,8 @@
     } ],
     "openingMine" : 5,
     "openingOpponent" : 2,
+    "opponentBot" : false,
+    "friendly" : false,
     "serverSeedHash" : "abc",
     "serverSeed" : "def"
   },

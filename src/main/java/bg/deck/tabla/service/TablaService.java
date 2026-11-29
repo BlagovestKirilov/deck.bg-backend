@@ -27,6 +27,10 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import bg.deck.common.service.AvailabilityService;
 import bg.deck.common.util.AuthenticatedUser;
 import bg.deck.common.service.WebSocketService;
@@ -58,6 +62,8 @@ public class TablaService {
     private final ReactionService reactionService;
 
     private final Queue<String> matchQueue = new ConcurrentLinkedQueue<>();
+    /** When each player in the queue joined it - what a ranked game against the computer is offered after. */
+    private final Map<String, Instant> searchingSince = new ConcurrentHashMap<>();
 
     /* ------------------------------------------------------------------
        Matchmaking
@@ -98,10 +104,12 @@ public class TablaService {
 
         if (waiting == null) {
             matchQueue.offer(username);
+            searchingSince.putIfAbsent(username, Instant.now());
             webSocketService.notifyGameSearch(username, TABLA, SearchGameResponse.waiting());
             return;
         }
 
+        searchingSince.remove(waiting);
         TablaSeat first = tablaSeatService.newSeatFor(waiting);
         TablaSeat second = tablaSeatService.newSeatFor(username);
 
@@ -121,8 +129,8 @@ public class TablaService {
      * @return the new game's id
      */
     public UUID startFriendly(String challenger, String challenged) {
-        matchQueue.remove(challenger);
-        matchQueue.remove(challenged);
+        cancelSearch(challenger);
+        cancelSearch(challenged);
         if (!tablaUtilService.checkIfUserExistsAndIsAvailable(challenger)
                 || !tablaUtilService.checkIfUserExistsAndIsAvailable(challenged)) {
             throw new BadRequestException(ExceptionConstants.CHALLENGE_PLAYER_BUSY);
@@ -151,6 +159,13 @@ public class TablaService {
 
     public void cancelSearch(String username) {
         matchQueue.remove(username);
+        searchingSince.remove(username);
+    }
+
+    /** How long this player has been waiting in the queue, if they are in it. */
+    public Optional<Duration> searchingFor(String username) {
+        Instant since = matchQueue.contains(username) ? searchingSince.get(username) : null;
+        return Optional.ofNullable(since).map(start -> Duration.between(start, Instant.now()));
     }
 
     public void getState() {
@@ -171,11 +186,21 @@ public class TablaService {
     public void openingThrow() {
         String username = AuthenticatedUser.username();
         TablaGame game = tablaUtilService.findActiveGame(username);
+        openingThrowFor(game, game.getPlayerByUsername(username));
+    }
+
+    /**
+     * A seat's die of the opening roll. The player's own request comes here;
+     * so does the computer, which plays a seat by its game rather than by a
+     * signed-in name.
+     */
+    @Transactional
+    public void openingThrowFor(TablaGame game, TablaSeat player) {
         if (!tablaUtilService.isOpening(game)) {
             throw TablaException.openingOver();
         }
 
-        if (tablaUtilService.openingThrow(game, game.getPlayerByUsername(username))) {
+        if (tablaUtilService.openingThrow(game, player)) {
             tablaTurnTimer.update(game);
         }
         tablaUtilService.pushToBoth(game);
@@ -185,8 +210,14 @@ public class TablaService {
     public void roll() {
         String username = AuthenticatedUser.username();
         TablaGame game = tablaUtilService.findActiveGame(username);
+        rollFor(game, game.getPlayerByUsername(username));
+    }
+
+    /** A seat rolls its dice: the player's request, or the computer's turn. */
+    @Transactional
+    public void rollFor(TablaGame game, TablaSeat player) {
         TablaGameState state = game.getState();
-        TablaSeat player = requireInTurn(game, username);
+        requireInTurn(game, player);
 
         if (state.isRolled()) {
             throw TablaException.diceAlreadyRolled();
@@ -209,8 +240,14 @@ public class TablaService {
     public void move(MoveRequest request) {
         String username = AuthenticatedUser.username();
         TablaGame game = tablaUtilService.findActiveGame(username);
+        moveFor(game, game.getPlayerByUsername(username), request.from(), request.die());
+    }
+
+    /** A seat plays one checker by one die: the player's request, or the computer's turn. */
+    @Transactional
+    public void moveFor(TablaGame game, TablaSeat player, int from, int die) {
         TablaGameState state = game.getState();
-        TablaSeat player = requireInTurn(game, username);
+        requireInTurn(game, player);
 
         if (!state.isRolled()) {
             throw TablaException.diceNotRolled();
@@ -226,7 +263,7 @@ public class TablaService {
         Hop hop = BackgammonRules
                 .legalTurnHops(board, side, remaining, used, state.getMaxDiceUsable())
                 .stream()
-                .filter(h -> h.from() == request.from() && h.die() == request.die())
+                .filter(h -> h.from() == from && h.die() == die)
                 .findFirst()
                 .orElseThrow(TablaException::illegalHop);
 
@@ -253,7 +290,7 @@ public class TablaService {
         String username = AuthenticatedUser.username();
         TablaGame game = tablaUtilService.findActiveGame(username);
         TablaGameState state = game.getState();
-        TablaSeat player = requireInTurn(game, username);
+        TablaSeat player = requireInTurn(game, game.getPlayerByUsername(username));
 
         List<Hop> pending = state.pendingHopList();
         if (pending.isEmpty()) {
@@ -284,10 +321,14 @@ public class TablaService {
     public void confirm() {
         String username = AuthenticatedUser.username();
         TablaGame game = tablaUtilService.findActiveGame(username);
-        TablaGameState state = game.getState();
-        TablaSeat player = requireInTurn(game, username);
+        confirmFor(game, game.getPlayerByUsername(username));
+    }
 
-        confirmInternal(game, state, tablaUtilService.sideOf(game, player));
+    /** A seat ends its turn: the player's request, or the computer's turn. */
+    @Transactional
+    public void confirmFor(TablaGame game, TablaSeat player) {
+        requireInTurn(game, player);
+        confirmInternal(game, game.getState(), tablaUtilService.sideOf(game, player));
     }
 
     private void confirmInternal(TablaGame game, TablaGameState state, Side side) {
@@ -389,8 +430,7 @@ public class TablaService {
         return player;
     }
 
-    private TablaSeat requireInTurn(TablaGame game, String username) {
-        TablaSeat player = game.getPlayerByUsername(username);
+    private TablaSeat requireInTurn(TablaGame game, TablaSeat player) {
         if (!game.getState().isInTurn(player)) {
             throw TablaException.notYourTurn();
         }

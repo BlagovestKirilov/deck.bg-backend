@@ -485,6 +485,8 @@ public class TablaUtilService {
                         : null)
                 .opponentTurnStartedAt(opponentsClock ? state.turnStartedAt() : null)
                 .opponentDeadline(opponentsClock ? state.getNextMoveTime() : null)
+                .opponentBot(game.getOpponent(player).isBot())
+                .friendly(game.isFriendly())
                 .serverSeedHash(game.getServerSeedHash())
                 // The seed is what makes past rolls verifiable, so it must stay
                 // secret until there are no future rolls left to predict.
