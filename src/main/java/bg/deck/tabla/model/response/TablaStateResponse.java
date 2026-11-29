@@ -87,6 +87,12 @@ public record TablaStateResponse(
         /** The opponent's die of the opening throw in progress, once thrown. */
         Integer openingOpponent,
 
+        /** The opponent is the computer: the board marks them. */
+        boolean opponentBot,
+
+        /** The game counts for nobody's rank: a challenge between friends, or practice against the computer. */
+        boolean friendly,
+
         /** Published from move one so the dice can be verified afterwards. */
         String serverSeedHash,
         /** Revealed only once the game is finished. */

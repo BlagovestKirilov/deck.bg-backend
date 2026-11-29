@@ -4,11 +4,13 @@ import bg.deck.tabla.model.TablaGame;
 import bg.deck.tabla.model.TablaGameState;
 import bg.deck.common.model.TurnClock;
 import bg.deck.common.scheduler.DeadlineTimer;
+import bg.deck.tabla.model.event.TablaTurnMoved;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.List;
@@ -29,6 +31,7 @@ public class TablaTurnTimer {
 
     private final DeadlineTimer deadlineTimer;
     private final TablaUtilService tablaUtilService;
+    private final ApplicationEventPublisher events;
 
     public void update(TablaGame game) {
         if (game.getWinner() != null) {
@@ -36,6 +39,9 @@ public class TablaTurnTimer {
             return;
         }
         deadlineTimer.arm(game.getId(), deadlineOf(game), this::runOut);
+        // Whoever plays without a screen hears it here: every turn change
+        // comes through this method.
+        events.publishEvent(new TablaTurnMoved(game.getId()));
     }
 
     public void cancel(UUID gameId) {

@@ -1,0 +1,25 @@
+databaseChangeLog:
+  # A seat taken by the computer, which a player may choose to play when nobody
+  # else is searching. Not null with a default of false, so every seat that
+  # exists - and every one a person takes - stays a person's. Adding a column
+  # with a default touches no existing value.
+  - changeSet:
+      id: 049-tabla-bot-seat
+      author: Blagovest Kirilov
+      comment: tabla.seat.bot, a seat played by the computer
+      changes:
+        - addColumn:
+            schemaName: tabla
+            tableName: seat
+            columns:
+              - column:
+                  name: bot
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: tabla
+            tableName: seat
+            columnName: bot

@@ -153,3 +153,7 @@ databaseChangeLog:
   # A belot table of four friends, started by an invitation: it does not count.
   - include:
       file: db/changelog/changes/048-belot-friendly-games.yaml
+
+  # A tabla seat played by the computer.
+  - include:
+      file: db/changelog/changes/049-tabla-bot-seat.yaml

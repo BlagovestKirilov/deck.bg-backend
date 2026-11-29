@@ -29,6 +29,14 @@ public class Elo {
      * is counted in the K factor, as it always has been: a player's tenth game
      * is rated as their tenth.
      */
+    /**
+     * A result against an opponent with no record - the computer - whose
+     * rating is fixed: only the player's own record moves.
+     */
+    public static void settleAgainst(BasePlayerStats player, int opponentRating, boolean won) {
+        player.record(won, delta(player.getRating(), opponentRating, won, player.totalGames() + 1));
+    }
+
     public static void settle(BasePlayerStats winner, BasePlayerStats loser) {
         int winnerRating = winner == null ? BasePlayerStats.STARTING_RATING : winner.getRating();
         int loserRating = loser == null ? BasePlayerStats.STARTING_RATING : loser.getRating();

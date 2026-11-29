@@ -1,5 +1,6 @@
 package bg.deck.tabla;
 
+import bg.deck.common.model.base.BasePlayerStats;
 import bg.deck.tabla.model.TablaGame;
 import bg.deck.tabla.model.TablaSeat;
 import bg.deck.tabla.model.TablaPlayerStats;
@@ -81,6 +82,24 @@ class TablaStatsTest {
         entityManager.flush();
 
         assertThat(records.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("a ranked game against the computer moves only the person's record, against Silver")
+    void aRankedGameAgainstTheComputer() {
+        TablaSeat person = seat("petko91");
+        TablaSeat computer = TablaSeat.builder().username("Компютър").bot(true).build();
+        TablaGame game = TablaGame.builder().firstPlayer(person).secondPlayer(computer).build();
+        game.setWinner(person, false);
+
+        stats.record(game);
+        entityManager.flush();
+
+        TablaPlayerStats mine = records.findByUsername("petko91").orElseThrow();
+        assertThat(mine.getWins()).isEqualTo(1);
+        assertThat(mine.getRating()).as("a win against Silver raises a new player's rating")
+                .isGreaterThan(BasePlayerStats.STARTING_RATING);
+        assertThat(records.findByUsername("Компютър")).as("the computer keeps no record").isEmpty();
     }
 
     private static TablaSeat seat(String username) {

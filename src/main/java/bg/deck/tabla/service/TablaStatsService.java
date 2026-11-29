@@ -9,6 +9,7 @@ import bg.deck.common.util.Elo;
 import bg.deck.common.util.RankLadder;
 import bg.deck.tabla.model.TablaPlayerStats;
 import bg.deck.tabla.repository.TablaPlayerStatsRepository;
+import bg.deck.common.constant.RankingConstants;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,8 +57,20 @@ public class TablaStatsService {
             return;
         }
         TablaSeat winner = game.getWinner();
+        TablaSeat loser = game.getOpponent(winner);
+        // Against the computer: only the person's record moves, against the
+        // fixed rating the computer counts as. It keeps no record of its own.
+        if (winner.isBot() || loser.isBot()) {
+            TablaSeat person = winner.isBot() ? loser : winner;
+            TablaPlayerStats mine = recordOf(person);
+            if (mine != null) {
+                Elo.settleAgainst(mine, RankingConstants.BOT_RATING, person.equals(winner));
+                tablaPlayerStatsRepository.save(mine);
+            }
+            return;
+        }
         TablaPlayerStats won = recordOf(winner);
-        TablaPlayerStats lost = recordOf(game.getOpponent(winner));
+        TablaPlayerStats lost = recordOf(loser);
         Elo.settle(won, lost);
         if (won != null) {
             tablaPlayerStatsRepository.save(won);
@@ -79,7 +92,7 @@ public class TablaStatsService {
     }
 
     private TablaPlayerStats recordOf(TablaSeat seat) {
-        if (seat == null || Constants.DELETED_PLAYER.equals(seat.getUsername())) {
+        if (seat == null || seat.isBot() || Constants.DELETED_PLAYER.equals(seat.getUsername())) {
             return null;
         }
         String username = seat.getUsername();
