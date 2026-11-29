@@ -1,13 +1,14 @@
 package bg.deck.belot.service;
 
+import bg.deck.belot.engine.TeamElo;
 import bg.deck.belot.enums.Seat;
 import bg.deck.belot.enums.Team;
-import bg.deck.belot.engine.TeamElo;
 import bg.deck.belot.model.BelotGame;
 import bg.deck.belot.model.BelotPlayerStats;
 import bg.deck.belot.model.BelotSeat;
 import bg.deck.belot.repository.BelotPlayerStatsRepository;
 import bg.deck.common.constant.Constants;
+import bg.deck.common.model.dto.GameStatsDTO;
 import bg.deck.common.util.RankLadder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -39,6 +40,14 @@ public class BelotStatsService {
     public BelotPlayerStats of(String username) {
         return belotPlayerStatsRepository.findByUsername(username)
                 .orElseGet(() -> new BelotPlayerStats(username));
+    }
+
+    /** This player's belot record as every game's record is shown. Writes nothing. */
+    @Transactional(readOnly = true)
+    public GameStatsDTO view(String username) {
+        BelotPlayerStats stats = of(username);
+        return new GameStatsDTO(stats.getWins(), stats.getLosses(), stats.getRank().name(),
+                RankLadder.placementGamesRemaining(stats.getGames()));
     }
 
     /**

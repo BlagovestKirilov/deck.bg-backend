@@ -227,15 +227,7 @@
     "friends" : [ {
       "username" : "gosho",
       "online" : true,
-      "playing" : "TABLA",
-      "ranks" : {
-        "SANTASE" : {
-          "wins" : 12,
-          "losses" : 7,
-          "rank" : "GOLD",
-          "placementGamesRemaining" : 0
-        }
-      }
+      "playing" : "TABLA"
     } ],
     "incoming" : [ {
       "id" : "11111111-2222-3333-4444-555555555555",
@@ -292,6 +284,18 @@
   "ChallengeAcceptedResponse" : {
     "game" : "TABLA",
     "gameId" : "11111111-2222-3333-4444-555555555555"
+  },
+  "FriendRanksResponse" : {
+    "username" : "gosho",
+    "games" : [ {
+      "game" : "BELOT",
+      "rank" : "GOLD",
+      "wins" : 12
+    }, {
+      "game" : "TABLA",
+      "rank" : "SILVER",
+      "wins" : 20
+    } ]
   },
   "FriendSearchResponse" : {
     "players" : [ {
