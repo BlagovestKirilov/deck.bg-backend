@@ -68,6 +68,20 @@ public class SantaseSeat extends BaseEntity {
 
     private Integer inactivityCount;
 
+    /**
+     * A 20 or 40 announced on this turn, whose card is still to be played. One
+     * announcement per lead: a second, before the card goes down, is refused -
+     * it would count the same pair twice.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean announced = false;
+
+    /** Played by the computer ({@code bg.deck.santase.bot}), not by a person. */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean bot = false;
+
     public void drawCard(Card lastDrawnCard) {
         hand.forEach(card -> card.setIsLastDrawn(false));
         lastDrawnCard.setIsLastDrawn(true);

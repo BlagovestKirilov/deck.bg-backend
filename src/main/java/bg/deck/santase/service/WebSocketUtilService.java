@@ -122,6 +122,11 @@ public class WebSocketUtilService {
                         Math.toIntExact(Duration.between(Instant.now(), state.getNextMoveTime()).getSeconds()) : null)
                 .opponentTurnStartedAt(opponentsClock ? state.turnStartedAt() : null)
                 .opponentDeadline(opponentsClock ? state.getNextMoveTime() : null)
+                .opponentBot(opponentPlayer.isBot())
+                .friendly(game.isFriendly())
+                .awaitingCut(state.isAwaitingCut())
+                .cutAt(state.getCutAt())
+                .dealNumber(state.getDealNumber())
                 .build();
     }
 }

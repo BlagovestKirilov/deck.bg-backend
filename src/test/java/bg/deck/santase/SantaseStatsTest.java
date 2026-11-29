@@ -1,6 +1,7 @@
 package bg.deck.santase;
 
 import bg.deck.common.constant.Constants;
+import bg.deck.common.constant.RankingConstants;
 import bg.deck.santase.model.SantaseGame;
 import bg.deck.santase.model.SantaseSeat;
 import bg.deck.common.model.dto.GameStatsDTO;
@@ -130,6 +131,25 @@ class SantaseStatsTest {
 
         assertThat(records.findByUsername("petko91")).isEmpty();
         assertThat(records.findByUsername("gosho")).isPresent();
+    }
+
+    @Test
+    @DisplayName("a ranked game against the computer moves only the person's record, against Silver")
+    void aRankedGameAgainstTheComputer() {
+        SantaseSeat person = seat("petko91");
+        SantaseSeat computer = SantaseSeat.builder().username("Компютър").bot(true).build();
+        setId(computer, UUID.randomUUID());
+        SantaseGame game = SantaseGame.builder().firstPlayer(person).secondPlayer(computer).build();
+        game.setWinner(computer, false);
+
+        stats.record(game);
+        flush();
+
+        SantasePlayerStats mine = records.findByUsername("petko91").orElseThrow();
+        assertThat(mine.getLosses()).isEqualTo(1);
+        assertThat(mine.getRating()).as("a loss to Silver costs a new player a little")
+                .isEqualTo(1500 + Elo.delta(1500, RankingConstants.BOT_RATING, false, 1));
+        assertThat(records.findByUsername("Компютър")).as("the computer keeps no record").isEmpty();
     }
 
     private void flush() {

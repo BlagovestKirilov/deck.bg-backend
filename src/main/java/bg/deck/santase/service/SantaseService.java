@@ -29,6 +29,12 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import bg.deck.santase.model.event.SantaseDeckClosed;
+import org.springframework.context.ApplicationEventPublisher;
 import bg.deck.common.service.AvailabilityService;
 import bg.deck.common.util.AuthenticatedUser;
 import bg.deck.common.service.WebSocketService;
@@ -49,8 +55,11 @@ public class SantaseService {
     private final SantaseTurnTimer santaseTurnTimer;
     private final AvailabilityService availabilityService;
     private final ReactionService reactionService;
+    private final ApplicationEventPublisher events;
 
     private final Queue<String> matchQueue = new ConcurrentLinkedQueue<>();
+    /** When each player in the queue joined it - what a ranked game against the computer is offered after. */
+    private final Map<String, Instant> searchingSince = new ConcurrentHashMap<>();
 
     public void getGameState() {
         String username = AuthenticatedUser.username();
@@ -106,9 +115,11 @@ public class SantaseService {
 
         if (waitingPlayerUsername == null) {
             matchQueue.offer(username);
+            searchingSince.putIfAbsent(username, Instant.now());
             log.info(LogConstants.GAME_SEARCH_ADDED_TO_QUEUE, username);
             webSocketService.notifyGameSearch(username, SearchGameResponse.waiting());
         } else {
+            searchingSince.remove(waitingPlayerUsername);
             // A fresh seat per game: player rows carry per-game mutable state.
             SantaseSeat firstPlayer = santaseSeatService.newSeatFor(username);
             SantaseSeat secondPlayer = santaseSeatService.newSeatFor(waitingPlayerUsername);
@@ -134,8 +145,8 @@ public class SantaseService {
      * @return the new game's id
      */
     public UUID startFriendly(String challenger, String challenged) {
-        matchQueue.remove(challenger);
-        matchQueue.remove(challenged);
+        cancelSearchGame(challenger);
+        cancelSearchGame(challenged);
         if (!santaseTableService.checkIfUserExistsAndIsAvailable(challenger)
                 || !santaseTableService.checkIfUserExistsAndIsAvailable(challenged)) {
             throw new BadRequestException(ExceptionConstants.CHALLENGE_PLAYER_BUSY);
@@ -166,6 +177,7 @@ public class SantaseService {
         log.info(LogConstants.GAME_SEARCH_CANCEL_START, username);
 
         boolean removed = matchQueue.remove(username);
+        searchingSince.remove(username);
 
         if (removed) {
             log.info(LogConstants.GAME_SEARCH_CANCEL_SUCCESS, username);
@@ -174,13 +186,58 @@ public class SantaseService {
         }
     }
 
+    /** How long this player has been waiting in the queue, if they are in it. */
+    public Optional<Duration> searchingFor(String username) {
+        Instant since = matchQueue.contains(username) ? searchingSince.get(username) : null;
+        return Optional.ofNullable(since).map(start -> Duration.between(start, Instant.now()));
+    }
+
+    /** The player cutting cuts the deck. */
+    @Transactional
+    public void cut(int at) {
+        String username = AuthenticatedUser.username();
+        SantaseGame game = santaseDealService.findGameByUsername(username);
+        cutFor(game, game.getPlayerByUsername(username), at);
+    }
+
+    /**
+     * A seat cuts the deck of a new deal: the player who leads it, before any
+     * card is played. The player's request, or the computer's.
+     */
+    @Transactional
+    public void cutFor(SantaseGame game, SantaseSeat player, int at) {
+        SantaseGameState state = game.getState();
+        if (!state.isAwaitingCut()) {
+            throw new BadRequestException(ExceptionConstants.DECK_ALREADY_CUT);
+        }
+        if (!state.isInTurn(player)) {
+            throw new NotInTurnException(player.getUsername());
+        }
+        state.cut(Math.clamp(at, 2, SantaseGameState.DECK_SIZE - 2));
+        log.info("{} cut the deck of game {} at {}", player.getUsername(), game.getId(), state.getCutAt());
+
+        santaseTableService.saveGame(game);
+        webSocketUtilService.updateGameState(game);
+        santaseTurnTimer.update(game);
+    }
+
     @Transactional
     public void playCard(CardRequest cardRequest) {
         String username = AuthenticatedUser.username();
-        log.info(LogConstants.PLAY_CARD_START, username, cardRequest.cardId());
-
         SantaseGame game = santaseDealService.findGameByUsername(username);
-        SantaseSeat player = game.getPlayerByUsername(username);
+        playCardFor(game, game.getPlayerByUsername(username), cardRequest.cardId());
+    }
+
+    /**
+     * A seat plays a card from its hand. The player's own request comes here;
+     * so does the computer, which plays a seat by its game rather than by a
+     * signed-in name.
+     */
+    @Transactional
+    public void playCardFor(SantaseGame game, SantaseSeat player, UUID cardId) {
+        String username = player.getUsername();
+        log.info(LogConstants.PLAY_CARD_START, username, cardId);
+        santaseDealService.requireCut(game);
         SantaseGameState state = game.getState();
 
         if (!state.isInTurn(player)) {
@@ -188,13 +245,16 @@ public class SantaseService {
         }
 
         Card cardForRemoval = player.getHand().stream()
-                .filter(c -> c.getId().equals(cardRequest.cardId()))
+                .filter(c -> c.getId().equals(cardId))
                 .filter(Card::getIsPlayable)
                 .findFirst()
                 .orElseThrow(() -> new CardNotFoundException(username));
 
         santaseDealService.removeCardFromHand(game, player, cardForRemoval);
         player.setPlayedCard(cardForRemoval);
+        // The announced card, or another once the pair was let go: either
+        // way the next lead may announce again.
+        player.setAnnounced(false);
         player.getHand().forEach(card -> card.setIsPlayable(true));
 
         if (game.getFirstPlayer().getPlayedCard() != null && game.getSecondPlayer().getPlayedCard() != null) {
@@ -218,11 +278,16 @@ public class SantaseService {
     @Transactional
     public void announceCombination(CardRequest cardRequest) {
         String username = AuthenticatedUser.username();
-        log.info(LogConstants.ANNOUNCE_START, username, cardRequest.cardId());
-
         SantaseGame game = santaseDealService.findGameByUsername(username);
+        announceFor(game, game.getPlayerByUsername(username), cardRequest.cardId());
+    }
 
-        SantaseSeat player = game.getPlayerByUsername(username);
+    /** A seat announces a 20 or 40 with one of its two cards: the player's request, or the computer's. */
+    @Transactional
+    public void announceFor(SantaseGame game, SantaseSeat player, UUID cardId) {
+        String username = player.getUsername();
+        log.info(LogConstants.ANNOUNCE_START, username, cardId);
+        santaseDealService.requireCut(game);
 
         SantaseGameState state = game.getState();
 
@@ -235,7 +300,7 @@ public class SantaseService {
         }
 
         Card card = player.getHand().stream()
-                .filter(c -> c.getId().equals(cardRequest.cardId()))
+                .filter(c -> c.getId().equals(cardId))
                 .findFirst()
                 .orElseThrow(() -> new CardNotFoundException(username));
 
@@ -254,12 +319,23 @@ public class SantaseService {
     @Transactional
     public void closeDeck() {
         String username = AuthenticatedUser.username();
-        log.info(LogConstants.CLOSE_DECK_START, username);
-
         SantaseGame game = santaseDealService.findGame(username);
-        SantaseSeat player = game.getPlayerByUsername(username);
+        closeDeckFor(game, game.getPlayerByUsername(username));
+    }
+
+    /** A seat closes the deck: the player's request, or the computer's. */
+    @Transactional
+    public void closeDeckFor(SantaseGame game, SantaseSeat player) {
+        String username = player.getUsername();
+        log.info(LogConstants.CLOSE_DECK_START, username);
+        santaseDealService.requireCut(game);
+        santaseDealService.requireLeadsWithDeckOpen(game, player);
 
         SantaseGameState state = game.getState();
+        // The cards taken out of play, for whoever plays the other seat
+        // without a screen: a player who remembers the deal knows the unseen
+        // cards are these and the opponent's hand, not which are which.
+        events.publishEvent(new SantaseDeckClosed(game.getId(), List.copyOf(state.getDeck())));
         state.getDeck().clear();
         state.setClosedByPlayer(player);
         state.extendNextMoveTime();
@@ -274,10 +350,17 @@ public class SantaseService {
     @Transactional
     public void replaceCard() {
         String username = AuthenticatedUser.username();
-
         SantaseGame game = santaseDealService.findGame(username);
+        replaceCardFor(game, game.getPlayerByUsername(username));
+    }
+
+    /** A seat exchanges the nine of trumps for the trump card: the player's request, or the computer's. */
+    @Transactional
+    public void replaceCardFor(SantaseGame game, SantaseSeat player) {
+        String username = player.getUsername();
+        santaseDealService.requireCut(game);
+        santaseDealService.requireLeadsWithDeckOpen(game, player);
         SantaseGameState state = game.getState();
-        SantaseSeat player = game.getPlayerByUsername(username);
 
         log.info(LogConstants.REPLACE_CARD_START, username, state.getTrumpCard().getSuit());
 
@@ -309,11 +392,17 @@ public class SantaseService {
     @Transactional
     public void finishDeal() {
         String username = AuthenticatedUser.username();
-        log.info(LogConstants.FINISH_DEAL_START, username);
-
         SantaseGame game = santaseDealService.findGameByUsername(username);
+        finishDealFor(game, game.getPlayerByUsername(username));
+    }
+
+    /** A seat says 66 and ends the deal: the player's request, or the computer's. */
+    @Transactional
+    public void finishDealFor(SantaseGame game, SantaseSeat player) {
+        String username = player.getUsername();
+        log.info(LogConstants.FINISH_DEAL_START, username);
+        santaseDealService.requireCut(game);
         SantaseGameState state = game.getState();
-        SantaseSeat player = game.getPlayerByUsername(username);
 
         if (!state.getFirstTurnPlayer().equals(player)) {
             throw new NotFirstInTurnException(username);

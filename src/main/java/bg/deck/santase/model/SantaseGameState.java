@@ -39,6 +39,22 @@ public class SantaseGameState extends BaseEntity implements TurnClock {
     public static final int TURN_SECONDS = 33;
 
     /**
+     * How long the player cutting has before the deck is cut for them. The
+     * cut changes nothing - the cards were dealt before it - so running out
+     * of time for it costs nothing either.
+     */
+    public static final int CUT_SECONDS = 12;
+
+    /**
+     * How long the deal takes to be played out on the screens after the cut:
+     * the leader's clock starts once their cards are in their hand.
+     */
+    public static final int DEAL_SECONDS = 5;
+
+    /** The cards in a сантасе deck: where it can be cut is between the second and the second from last. */
+    public static final int DECK_SIZE = 24;
+
+    /**
      * The deck in the order it is drawn from: the first card is the next one
      * drawn, the last is the trump. The order is stored — the rows' own order
      * is not one.
@@ -65,8 +81,43 @@ public class SantaseGameState extends BaseEntity implements TurnClock {
 
     private Instant nextMoveTime;
 
+    /**
+     * Where this deal's deck was cut, counted from the top; null while it is
+     * waiting to be cut, when nothing may be played. Purely the picture of a
+     * cut: the cards were dealt before it. 0 for a deal from before the cut
+     * existed.
+     */
+    @Builder.Default
+    private Integer cutAt = 0;
+
+    /** Which deal of the game this is, from 1: what a screen tells a new deal by. */
+    @Builder.Default
+    @Column(nullable = false)
+    private int dealNumber = 0;
+
     public boolean isClosed() {
         return this.closedByPlayer != null;
+    }
+
+    /** The deck is dealt and waits for the player who leads to cut it. */
+    public boolean isAwaitingCut() {
+        return this.cutAt == null;
+    }
+
+    /** A new deal, waiting to be cut: the cutter has {@link #CUT_SECONDS} for it. */
+    public void awaitCut() {
+        this.dealNumber += 1;
+        this.cutAt = null;
+        this.nextMoveTime = Instant.now().plusSeconds(CUT_SECONDS);
+    }
+
+    /**
+     * The deck is cut here. The leader's turn starts once the deal has been
+     * played out on the screens.
+     */
+    public void cut(int at) {
+        this.cutAt = at;
+        this.nextMoveTime = Instant.now().plusSeconds(DEAL_SECONDS + (long) TURN_SECONDS);
     }
 
     /** Hands the turn to {@code inTurnPlayer} and restarts the clock. */

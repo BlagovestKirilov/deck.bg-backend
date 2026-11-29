@@ -372,7 +372,11 @@
     "inactivityCount" : 1,
     "nextMoveTimeInSeconds" : 18,
     "opponentTurnStartedAt" : "2026-09-27T10:15:00Z",
-    "opponentDeadline" : "2026-09-27T10:15:33Z"
+    "opponentDeadline" : "2026-09-27T10:15:33Z",
+    "opponentBot" : false,
+    "friendly" : false,
+    "awaitingCut" : false,
+    "dealNumber" : 0
   },
   "HopDTO" : {
     "from" : 24,

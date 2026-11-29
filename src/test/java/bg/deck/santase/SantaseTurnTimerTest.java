@@ -46,7 +46,7 @@ class SantaseTurnTimerTest {
     private final SantaseDealService deals = mock(SantaseDealService.class);
     private final WebSocketUtilService screens = mock(WebSocketUtilService.class);
     private final SantaseTurnTimer timers =
-            new SantaseTurnTimer(new DeadlineTimer(scheduler, virtualThreads), games, deals, screens);
+            new SantaseTurnTimer(new DeadlineTimer(scheduler, virtualThreads), games, deals, screens, event -> { });
 
     private final UUID gameId = UUID.randomUUID();
     private final AtomicReference<Instant> deadline = new AtomicReference<>();
@@ -62,6 +62,8 @@ class SantaseTurnTimerTest {
         game = mock(SantaseGame.class);
         when(game.getId()).thenReturn(gameId);
         when(game.getTurnClock()).thenReturn(clock);
+        // A deal under way: its deck was cut long ago.
+        when(game.getState()).thenReturn(SantaseGameState.builder().build());
         when(games.findGameById(gameId)).thenReturn(Optional.of(game));
     }
 

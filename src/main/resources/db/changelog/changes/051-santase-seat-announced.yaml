@@ -1,0 +1,25 @@
+databaseChangeLog:
+  # A 20 or 40 announced on the current lead, so a second announcement before
+  # its card is played can be refused. Not null with a default of false: every
+  # seat now in a game reads as not having announced, which is what the next
+  # lead would have reset it to anyway. Touches no existing value.
+  - changeSet:
+      id: 051-santase-seat-announced
+      author: Blagovest Kirilov
+      comment: santase.seat.announced, one announcement per lead
+      changes:
+        - addColumn:
+            schemaName: santase
+            tableName: seat
+            columns:
+              - column:
+                  name: announced
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: santase
+            tableName: seat
+            columnName: announced

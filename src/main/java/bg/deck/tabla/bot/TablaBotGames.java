@@ -56,7 +56,7 @@ public class TablaBotGames {
         }
 
         TablaSeat player = tablaSeatService.newSeatFor(username);
-        TablaSeat computer = tablaSeatService.newBotSeat(TablaBotConstants.NAME);
+        TablaSeat computer = tablaSeatService.newBotSeat(TablaBotConstants.anyName());
         TablaGame game = tablaUtilService.startGame(player, computer, !ranked);
         log.info("Табла against the computer, {}: {} ({})", ranked ? "ranked" : "practice", username, game.getId());
 

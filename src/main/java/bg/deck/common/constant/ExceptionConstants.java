@@ -10,6 +10,8 @@ public class ExceptionConstants {
      * words as the optimistic-lock answer, because it is the same thing from
      * the player's side: what they tapped is no longer there to tap.
      */
+    public static final String DECK_NOT_CUT = "\u0422\u0435\u0441\u0442\u0435\u0442\u043e \u043e\u0449\u0435 \u043d\u0435 \u0435 \u0446\u0435\u043f\u0435\u043d\u043e.";
+    public static final String DECK_ALREADY_CUT = "\u0422\u0435\u0441\u0442\u0435\u0442\u043e \u0432\u0435\u0447\u0435 \u0435 \u0446\u0435\u043f\u0435\u043d\u043e.";
     public static final String MOVE_NO_LONGER_LEGAL = "\u0425\u043e\u0434\u044a\u0442 \u0432\u0435\u0447\u0435 \u043d\u0435 \u0435 \u0432\u044a\u0437\u043c\u043e\u0436\u0435\u043d.";
     public static final String INVALID_CREDENTIALS = "Invalid credentials provided for username %s.";
     public static final String INVALID_TOKEN = "Invalid token.";

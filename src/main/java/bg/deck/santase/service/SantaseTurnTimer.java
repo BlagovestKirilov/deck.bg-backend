@@ -4,6 +4,8 @@ import bg.deck.santase.model.SantaseGame;
 import bg.deck.santase.model.SantaseGameState;
 import bg.deck.common.model.TurnClock;
 import bg.deck.common.scheduler.DeadlineTimer;
+import bg.deck.santase.model.event.SantaseTurnMoved;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -31,6 +33,7 @@ public class SantaseTurnTimer {
     private final SantaseTableService santaseTableService;
     private final SantaseDealService santaseDealService;
     private final WebSocketUtilService webSocketUtilService;
+    private final ApplicationEventPublisher events;
 
     public void update(SantaseGame game) {
         if (game.getWinner() != null) {
@@ -38,6 +41,9 @@ public class SantaseTurnTimer {
             return;
         }
         deadlineTimer.arm(game.getId(), deadlineOf(game), this::runOut);
+        // Whoever plays without a screen hears it here: every change of turn
+        // comes through this method.
+        events.publishEvent(new SantaseTurnMoved(game.getId()));
     }
 
     public void cancel(UUID gameId) {
@@ -60,6 +66,11 @@ public class SantaseTurnTimer {
         }
         if (!hasRunOut(game.get())) {
             update(game.get());
+            return;
+        }
+        // Time for the cut ran out: the deck is cut for them, and the deal goes on.
+        if (game.get().getState().isAwaitingCut()) {
+            update(santaseDealService.cutForAbsent(gameId));
             return;
         }
         santaseDealService.surrenderByInactivity(gameId);

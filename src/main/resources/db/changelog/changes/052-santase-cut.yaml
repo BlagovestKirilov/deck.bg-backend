@@ -1,0 +1,33 @@
+databaseChangeLog:
+  # The cut of a сантасе deal: where its deck was cut (null while it waits to
+  # be cut), and which deal of the game it is. Both added with defaults that
+  # leave every game in progress as it is: its deal reads as already cut (0)
+  # and as its first, so nothing waits for a cut that was never asked for.
+  - changeSet:
+      id: 052-santase-cut
+      author: Blagovest Kirilov
+      comment: santase.game_state.cut_at and deal_number, for the cut of each deal
+      changes:
+        - addColumn:
+            schemaName: santase
+            tableName: game_state
+            columns:
+              - column:
+                  name: cut_at
+                  type: INTEGER
+                  defaultValueNumeric: 0
+              - column:
+                  name: deal_number
+                  type: INTEGER
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: santase
+            tableName: game_state
+            columnName: cut_at
+        - dropColumn:
+            schemaName: santase
+            tableName: game_state
+            columnName: deal_number
