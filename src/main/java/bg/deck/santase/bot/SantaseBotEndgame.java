@@ -54,20 +54,56 @@ final class SantaseBotEndgame {
     static int bestCard(SantaseBotView view, Random random) {
         SantaseBotEndgame search = new SantaseBotEndgame(view.trump(), closedBy(view));
         int[] actions = rootActions(view);
-        long[] totals = new long[actions.length];
-        for (int opponent : opponentHands(view, random)) {
+        long[] gamePoints = new long[actions.length];
+        long[] margins = new long[actions.length];
+        List<Integer> hands = opponentHands(view, random);
+        for (int opponent : hands) {
             for (int i = 0; i < actions.length; i++) {
-                totals[i] += search.afterRoot(view, opponent, actions[i]);
+                int value = search.afterRoot(view, opponent, actions[i]);
+                int points = Math.floorDiv(value + GAME_POINT / 2, GAME_POINT);
+                gamePoints[i] += points;
+                margins[i] += value - points * GAME_POINT;
             }
         }
-        int best = 0;
-        for (int i = 1; i < actions.length; i++) {
-            if (totals[i] > totals[best]
-                    || totals[i] == totals[best] && points(actions[i]) < points(actions[best])) {
+        // The most game points first; then the deal's points. Winning, every
+        // point taken now is one the opponent cannot take back, so the most
+        // points decide. Losing, a point or two either way decides nothing:
+        // of the moves that end the same against best play it plays as a
+        // player who hopes the opponent slips - a plain card before a trump,
+        // a small card before a big one. A lost deal used to give its ten of
+        // trumps to an ace it knew of, only because that came first.
+        long topGame = Long.MIN_VALUE;
+        for (long each : gamePoints) {
+            topGame = Math.max(topGame, each);
+        }
+        long topMargin = Long.MIN_VALUE;
+        for (int i = 0; i < actions.length; i++) {
+            if (gamePoints[i] == topGame) {
+                topMargin = Math.max(topMargin, margins[i]);
+            }
+        }
+        long slack = topGame < 0 ? (long) SantaseBotConstants.MARGIN_SLACK * hands.size() : 0;
+        int best = -1;
+        for (int i = 0; i < actions.length; i++) {
+            if (gamePoints[i] != topGame || margins[i] < topMargin - slack) {
+                continue;
+            }
+            if (best < 0 || slack == 0 && margins[i] > margins[best]
+                    || (slack > 0 || margins[i] == margins[best]) && keptBefore(actions[i], actions[best], view.trump())) {
                 best = i;
             }
         }
         return actions[best];
+    }
+
+    /** Of two moves that end the same, whether this one keeps more: a plain card over a trump, then the smaller. */
+    private static boolean keptBefore(int card, int other, int trump) {
+        boolean trumpCard = suit(card) == trump;
+        boolean trumpOther = suit(other) == trump;
+        if (trumpCard != trumpOther) {
+            return !trumpCard;
+        }
+        return points(card) < points(other);
     }
 
     /**

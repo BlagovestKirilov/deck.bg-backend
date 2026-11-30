@@ -80,6 +80,13 @@ public class SantaseBotConstants {
     /** What a deck closed short of 66 gives the other side. */
     static final int FAILED_CLOSE_POINTS = 3;
 
+    /**
+     * How many of the deal's points, on average over the opponent's possible
+     * hands, two moves may differ by and still count as ending the same - so
+     * the card it keeps decides between them, not a point or two.
+     */
+    static final int MARGIN_SLACK = 2;
+
     /** How many of the opponent's possible hands are played out, at most, for one decision. */
     static final int SAMPLES = 40;
     /** The share of the opponent's possible hands closing must win before the deck is closed. */
