@@ -41,6 +41,19 @@ public class TablaBotMoves {
         this.tablaUtilService = tablaUtilService;
     }
 
+    /** True when the computer has rolled and has no move: all that is left is to hand the turn over. */
+    @Transactional(readOnly = true)
+    public boolean passing(UUID gameId) {
+        return tablaUtilService.findGameById(gameId)
+                .map(game -> {
+                    TablaGameState state = game.getState();
+                    return botSeatOf(game).filter(bot -> mustAct(game, bot)).isPresent()
+                            && !tablaUtilService.isOpening(game)
+                            && state.isRolled() && state.getMaxDiceUsable() == 0;
+                })
+                .orElse(false);
+    }
+
     /** True when this game has a computer seat that has something to do now. */
     @Transactional(readOnly = true)
     public boolean mustAct(UUID gameId) {

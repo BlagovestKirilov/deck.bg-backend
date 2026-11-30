@@ -43,6 +43,15 @@ public class TablaBotConstants {
     public static final int STEP_MAX_MS = 1_250;
 
     /**
+     * A roll with no move: how long it leaves the dice on the table, its
+     * ПОЧИВА beside them, before handing the turn over. Exactly what a
+     * person's screen waits (PASS_SHOW_MS in TablaGame.tsx), so a blocked
+     * roll looks the same whoever is across the board.
+     */
+    public static final int PASS_MIN_MS = 3_500;
+    public static final int PASS_MAX_MS = 3_500;
+
+    /**
      * How often an average player does not find the best move. The other
      * times it plays its best; these times, a move close to it.
      */
