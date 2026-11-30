@@ -9,10 +9,11 @@ package bg.deck.santase.bot;
  * @param hand        its cards
  * @param playable    those it may play now: all of them, or the two of a 20 or
  *                    40 just announced
- * @param unseen      the cards it has not seen and that may be in the
- *                    opponent's hand: the opponent's hand and the deck while
- *                    the deck is open, the hand and what was put aside once it
- *                    is closed. The trump card face up is seen.
+ * @param unseen      every card the opponent may hold, counted as a player
+ *                    at the table counts them: not its own, not one played,
+ *                    not the trump card face up. While the deck is open they
+ *                    may still be in it; once it is closed, put aside.
+ *                    Includes {@code opponentKnown}.
  * @param opponentHandSize how many cards the opponent holds
  * @param trump       the trump suit
  * @param faceUpTrump the trump card under the deck, or none once it is gone
@@ -26,6 +27,9 @@ package bg.deck.santase.bot;
  * @param iTook       it has taken a trick this deal
  * @param opponentTook the opponent has
  * @param announced   it announced a 20 or 40 this turn, and is still to play one of its two cards
+ * @param opponentKnown the cards it knows the opponent holds: the trump card
+ *                    they took for the nine, the partner of a 20 or 40 they
+ *                    showed, the last trump they drew
  */
 record SantaseBotView(
         int hand,
@@ -43,7 +47,8 @@ record SantaseBotView(
         int opponentScore,
         boolean iTook,
         boolean opponentTook,
-        boolean announced
+        boolean announced,
+        int opponentKnown
 ) {
 
     /** The deal's last part: no more cards to draw, and every card must be answered by the rules. */

@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Plays the computer's seat, at the pace of a person: it hears that a turn
@@ -32,8 +33,12 @@ import java.util.concurrent.TimeUnit;
 public class SantaseBotPlayer {
 
     private final SantaseBotMoves moves;
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "santase-bot");
+    // A few threads, so one game's long think holds up no other. A game's
+    // own steps still run one after another: the next is scheduled only once
+    // the last is done, and `acting` lets one sequence run per game.
+    private final AtomicInteger threads = new AtomicInteger();
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(SantaseBotConstants.THREADS, runnable -> {
+        Thread thread = new Thread(runnable, "santase-bot-" + threads.incrementAndGet());
         thread.setDaemon(true);
         return thread;
     });

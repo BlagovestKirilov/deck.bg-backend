@@ -33,7 +33,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import bg.deck.santase.model.event.SantaseDeckClosed;
+import bg.deck.santase.model.event.SantaseCardShown;
 import org.springframework.context.ApplicationEventPublisher;
 import bg.deck.common.service.AvailabilityService;
 import bg.deck.common.util.AuthenticatedUser;
@@ -252,6 +252,8 @@ public class SantaseService {
 
         santaseDealService.removeCardFromHand(game, player, cardForRemoval);
         player.setPlayedCard(cardForRemoval);
+        // On the table, for both to see.
+        events.publishEvent(new SantaseCardShown(game.getId(), state.getDealNumber(), null, cardForRemoval));
         // The announced card, or another once the pair was let go: either
         // way the next lead may announce again.
         player.setAnnounced(false);
@@ -306,6 +308,14 @@ public class SantaseService {
 
         if (santaseDealService.checkTwentyForty(game, player, card)) {
             log.info(LogConstants.ANNOUNCE_SUCCESS, username, player.getBonus());
+            // A 20 or 40 is shown: the other of the two stays in the hand, and
+            // the opponent knows it is there.
+            Rank partnerRank = card.getRank() == Rank.KING ? Rank.QUEEN : Rank.KING;
+            player.getHand().stream()
+                    .filter(c -> c.getSuit() == card.getSuit() && c.getRank() == partnerRank)
+                    .findFirst()
+                    .ifPresent(partner -> events.publishEvent(
+                            new SantaseCardShown(game.getId(), state.getDealNumber(), username, partner)));
 
             game.getState().extendNextMoveTime();
             webSocketUtilService.updateGameState(game);
@@ -332,10 +342,6 @@ public class SantaseService {
         santaseDealService.requireLeadsWithDeckOpen(game, player);
 
         SantaseGameState state = game.getState();
-        // The cards taken out of play, for whoever plays the other seat
-        // without a screen: a player who remembers the deal knows the unseen
-        // cards are these and the opponent's hand, not which are which.
-        events.publishEvent(new SantaseDeckClosed(game.getId(), List.copyOf(state.getDeck())));
         state.getDeck().clear();
         state.setClosedByPlayer(player);
         state.extendNextMoveTime();
@@ -378,6 +384,8 @@ public class SantaseService {
         playerCards.add(currentTrump);
 
         state.setTrumpCard(nineOfTrumps);
+        // Everyone saw the trump card go into this hand.
+        events.publishEvent(new SantaseCardShown(game.getId(), state.getDealNumber(), username, currentTrump));
 
         state.getDeck().removeLast();
         state.getDeck().addLast(nineOfTrumps);
@@ -418,7 +426,11 @@ public class SantaseService {
 
         if (player.getScore() >= 66) {
             boolean isBlanked = opponentPlayer.getIsBlanked();
-            if (isBlanked) {
+            // The opponent closed the deck and this player reached 66 first:
+            // the close failed, and a failed close costs three, as it does
+            // when the cards run out short of 66.
+            boolean closedByOpponent = state.isClosed() && opponentPlayer.equals(state.getClosedByPlayer());
+            if (isBlanked || closedByOpponent) {
                 pointsAwarded = 3;
             } else if (opponentPlayer.getScore() < 33) {
                 pointsAwarded = 2;

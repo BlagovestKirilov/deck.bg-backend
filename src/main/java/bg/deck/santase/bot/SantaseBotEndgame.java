@@ -256,9 +256,15 @@ final class SantaseBotEndgame {
                 : result(-gamePoints(myScore, myTook), myScore, oppScore);
     }
 
-    /** 66 said by the computer or by the opponent. */
-    private static int declared(boolean byMe, int declarerScore, int otherScore, boolean otherTook) {
-        int gamePoints = gamePoints(otherScore, otherTook);
+    /**
+     * 66 said by the computer or by the opponent. Said against a close by the
+     * other side, it is that close failing: three, whatever the scores.
+     */
+    private int declared(boolean byMe, int declarerScore, int otherScore, boolean otherTook) {
+        boolean againstTheirClose = byMe ? closedBy == 2 : closedBy == 1;
+        int gamePoints = againstTheirClose
+                ? SantaseBotConstants.FAILED_CLOSE_POINTS
+                : gamePoints(otherScore, otherTook);
         return byMe
                 ? result(gamePoints, declarerScore, otherScore)
                 : result(-gamePoints, otherScore, declarerScore);
@@ -301,20 +307,24 @@ final class SantaseBotEndgame {
      * fair sample of them when there are too many.
      */
     private static List<Integer> opponentHands(SantaseBotView view, Random random) {
-        int[] cards = new int[count(view.unseen())];
+        // What it knows they hold is in every hand; the rest is drawn from
+        // the cards it cannot place.
+        int known = view.opponentKnown() & view.unseen();
+        int open = view.unseen() & ~known;
+        int[] cards = new int[count(open)];
         int n = 0;
-        for (int rest = view.unseen(); rest != 0; rest &= rest - 1) {
+        for (int rest = open; rest != 0; rest &= rest - 1) {
             cards[n++] = Integer.numberOfTrailingZeros(rest);
         }
-        int k = Math.min(view.opponentHandSize(), n);
+        int k = Math.clamp(view.opponentHandSize() - count(known), 0, n);
         List<Integer> hands = new ArrayList<>();
         if (binomial(n, k) <= SantaseBotConstants.SAMPLES) {
-            collect(cards, k, 0, 0, hands);
+            collect(cards, k, 0, known, hands);
             return hands;
         }
         for (int s = 0; s < SantaseBotConstants.SAMPLES; s++) {
             int[] deck = cards.clone();
-            int hand = 0;
+            int hand = known;
             for (int i = 0; i < k; i++) {
                 int j = i + random.nextInt(n - i);
                 int swap = deck[i];

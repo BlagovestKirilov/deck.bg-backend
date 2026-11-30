@@ -11,8 +11,10 @@ all four.
   `SantaseBotEndgame`, an exact search over the cards it has not seen;
   `SantaseBotPlayer` plays the seat at a person's pace on `SantaseTurnMoved`,
   `SantaseBotMoves` does one action per transaction through `SantaseService`'s
-  `…For(game, seat)` methods, `SantaseBotMemory` keeps the cards put aside by a
-  close (`SantaseDeckClosed`), `SantaseBotGames` starts the game; a seat's
+  `…For(game, seat)` methods, `SantaseBotMemory` counts the cards shown —
+  played, or shown from a hand (`SantaseCardShown`) — because the computer never
+  reads the opponent's hand or the deck, only how many cards are in them
+  (`SantaseBotFairnessTest`), `SantaseBotGames` starts the game; a seat's
   `bot` column marks it), `enums`, `exception`, `util`: its tables in schema
   `santase` (`SantaseGame`, `SantaseSeat`, `SantaseGameState`, the records),
   its table (`SantaseTableService`), its seats (`SantaseSeatService`), its

@@ -13,6 +13,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Plays the computer's seat, at the pace of a person: it hears that a turn
@@ -33,8 +34,12 @@ import java.util.concurrent.TimeUnit;
 public class TablaBotPlayer {
 
     private final TablaBotMoves moves;
-    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "tabla-bot");
+    // A few threads, so one game's long think holds up no other. A game's
+    // own steps still run one after another: the next is scheduled only once
+    // the last is done, and `acting` lets one sequence run per game.
+    private final AtomicInteger threads = new AtomicInteger();
+    private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(TablaBotConstants.THREADS, runnable -> {
+        Thread thread = new Thread(runnable, "tabla-bot-" + threads.incrementAndGet());
         thread.setDaemon(true);
         return thread;
     });

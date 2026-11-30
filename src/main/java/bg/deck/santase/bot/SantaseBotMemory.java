@@ -1,40 +1,65 @@
 package bg.deck.santase.bot;
 
-import bg.deck.santase.model.event.SantaseDeckClosed;
+import bg.deck.santase.model.event.SantaseCardShown;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
-import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * What the computer remembers that the game itself does not keep: the cards
- * put aside when a deck was closed.
+ * The computer's memory of a deal: every card it has seen played, and the
+ * cards the opponent has shown from their hand - the trump card taken for the
+ * nine, the partner of a 20 or 40. It counts from these, as a player at the
+ * table does, and never looks at a hand or the deck.
  *
- * <p>A player who has followed the deal knows the cards it has not seen are
- * then these and the opponent's hand. Held here per game, for the deal in
- * play; lost on a restart, after which the computer counts every card it has
- * not seen as unseen - knowing less, never more.
+ * <p>Held per game, for the deal in play. Lost on a restart, after which the
+ * computer counts every card it does not hold or see as unseen - knowing
+ * less, never more.
  */
 @Component
 public class SantaseBotMemory {
 
-    private final Map<UUID, Integer> putAside = new ConcurrentHashMap<>();
+    private final Map<UUID, SantaseBotDealMemory> deals = new ConcurrentHashMap<>();
 
     @EventListener
-    public void onDeckClosed(SantaseDeckClosed event) {
-        putAside.put(event.gameId(), SantaseBotCards.maskOf(event.removed()));
+    public void onCardShown(SantaseCardShown event) {
+        SantaseBotDealMemory deal = deals.compute(event.gameId(), (id, now) ->
+                now == null || now.dealNumber != event.dealNumber() ? new SantaseBotDealMemory(event.dealNumber()) : now);
+        synchronized (deal) {
+            int card = SantaseBotCards.code(event.card());
+            if (event.holder() == null) {
+                deal.play(card);
+            } else {
+                deal.show(event.holder(), card);
+            }
+        }
     }
 
-    /** The cards put aside when this game's deck was last closed, if remembered. */
-    OptionalInt putAside(UUID gameId) {
-        Integer cards = putAside.get(gameId);
-        return cards == null ? OptionalInt.empty() : OptionalInt.of(cards);
+    /** The cards played so far in this deal, as far as it remembers. */
+    int played(UUID gameId, int dealNumber) {
+        SantaseBotDealMemory deal = deals.get(gameId);
+        if (deal == null || deal.dealNumber != dealNumber) {
+            return 0;
+        }
+        synchronized (deal) {
+            return deal.played;
+        }
+    }
+
+    /** The cards this player has shown and still holds, in this deal. */
+    int shownBy(UUID gameId, int dealNumber, String holder) {
+        SantaseBotDealMemory deal = deals.get(gameId);
+        if (deal == null || deal.dealNumber != dealNumber) {
+            return 0;
+        }
+        synchronized (deal) {
+            return deal.shown.getOrDefault(holder, 0);
+        }
     }
 
     void forget(UUID gameId) {
-        putAside.remove(gameId);
+        deals.remove(gameId);
     }
 }

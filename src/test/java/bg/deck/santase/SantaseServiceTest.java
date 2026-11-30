@@ -20,6 +20,7 @@ import bg.deck.santase.service.WebSocketUtilService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,6 +66,8 @@ class SantaseServiceTest {
     private SantaseTurnTimer santaseTurnTimer;
     @Mock
     private AvailabilityService availabilityService;
+    @Mock
+    private ApplicationEventPublisher events;
     @InjectMocks
     private SantaseService santaseService;
     private SantaseSeat p1;
@@ -297,6 +300,38 @@ class SantaseServiceTest {
             assertThat(p1.getResult()).isEqualTo(2);
             verify(santaseDealService).prepareNewState(game, p1);
             verify(webSocketUtilService).updateGameState(any());
+        }
+
+        @Test
+        @DisplayName("66 against the opponent's close is that close failing: three, whatever the scores")
+        void finishDeal_AgainstTheirClose_Three() {
+            p1.setScore(66);
+            p2.setIsBlanked(false);
+            p2.setScore(50);
+            state.setClosedByPlayer(p2);
+
+            signIn(p1Name);
+            when(santaseDealService.findGameByUsername(p1Name)).thenReturn(game);
+
+            santaseService.finishDeal();
+
+            assertThat(p1.getResult()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("66 after closing the deck oneself counts as usual")
+        void finishDeal_OwnClose_AsUsual() {
+            p1.setScore(66);
+            p2.setIsBlanked(false);
+            p2.setScore(50);
+            state.setClosedByPlayer(p1);
+
+            signIn(p1Name);
+            when(santaseDealService.findGameByUsername(p1Name)).thenReturn(game);
+
+            santaseService.finishDeal();
+
+            assertThat(p1.getResult()).isEqualTo(1);
         }
 
         @Test
