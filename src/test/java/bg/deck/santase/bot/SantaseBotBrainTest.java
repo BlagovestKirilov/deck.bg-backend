@@ -135,6 +135,13 @@ class SantaseBotBrainTest {
     }
 
     @Test
+    @DisplayName("in the last cards, a deal lost either way: keeps its ten of trumps from the ace it knows of")
+    void keepsTheTrumpTenFromAKnownAce() {
+        SantaseBotView view = view("TS TC", "QS AS", 53, 28).deck(0).build();
+        assertThat(SantaseBotBrain.decide(view, random)).isEqualTo(SantaseBotDecision.play(card("TC")));
+    }
+
+    @Test
     @DisplayName("in the last cards, goes for the ten it knows the opponent holds")
     void huntsTheTen() {
         SantaseBotView view = view("AH 9C", "TH JC", 50, 40).deck(0).build();

@@ -66,6 +66,9 @@ public class SantaseBotMoves {
         Optional<SantaseSeat> bot = game == null ? Optional.empty() : botSeatOf(game);
         if (bot.isPresent() && game.getState().getFirstTurnPlayer().equals(bot.get())) {
             boolean freshDeal = game.getState().getDeck().size() == SantaseBotConstants.FULL_DECK;
+            if (freshDeal && game.getState().getDealNumber() <= 1) {
+                return r.nextLong(SantaseBotConstants.FIRST_DEAL_MIN_MS, SantaseBotConstants.FIRST_DEAL_MAX_MS + 1L);
+            }
             return freshDeal
                     ? r.nextLong(SantaseBotConstants.NEW_DEAL_MIN_MS, SantaseBotConstants.NEW_DEAL_MAX_MS + 1L)
                     : r.nextLong(SantaseBotConstants.TRICK_MIN_MS, SantaseBotConstants.TRICK_MAX_MS + 1L);
