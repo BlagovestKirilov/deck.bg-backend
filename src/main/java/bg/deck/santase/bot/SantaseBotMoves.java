@@ -10,7 +10,6 @@ import bg.deck.santase.service.SantaseTableService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
@@ -138,47 +137,49 @@ public class SantaseBotMoves {
     }
 
     /**
-     * What the computer sees: its own cards, the trump, the card led, both
-     * scores - and, as a player who remembers every card would, which cards it
-     * has not seen.
+     * What the computer sees - and only that: its own cards, the trump card
+     * face up, the card led, how many cards the opponent holds and the deck
+     * has, the scores, and what it remembers of the deal (SantaseBotMemory).
+     * It never looks at the opponent's hand or into the deck: which cards they
+     * may hold it counts, as a player at the table does.
      */
     SantaseBotView viewOf(SantaseGame game, SantaseSeat bot) {
         SantaseGameState state = game.getState();
         SantaseSeat opponent = game.getOpponent(bot);
-        List<Card> deck = state.getDeck();
+        // How many, never which.
+        int deckSize = state.getDeck().size();
+        int opponentHandSize = opponent.getHand().size();
 
         int hand = maskOf(bot.getHand());
         int playable = maskOf(bot.getHand().stream().filter(c -> !Boolean.FALSE.equals(c.getIsPlayable())).toList());
         boolean leading = state.getFirstTurnPlayer().equals(bot);
         int led = !leading && opponent.getPlayedCard() != null ? code(opponent.getPlayedCard()) : NONE;
         int trumpCard = code(state.getTrumpCard());
-        int faceUp = deck.isEmpty() ? NONE : trumpCard;
+        int faceUp = deckSize == 0 ? NONE : trumpCard;
         boolean closed = state.isClosed();
 
-        int unseen;
-        if (!closed) {
-            // The opponent's hand and the deck, less the trump card face up.
-            unseen = maskOf(opponent.getHand()) | maskOf(deck);
-            if (faceUp != NONE) {
-                unseen &= ~bit(faceUp);
-            }
-        } else {
-            int opponentHand = maskOf(opponent.getHand());
-            unseen = memory.putAside(game.getId()).stream()
-                    .map(aside -> opponentHand | aside)
-                    // Not remembered after a restart: everything it does not hold or see.
-                    .findFirst().orElse(ALL & ~hand & ~(led == NONE ? 0 : bit(led)));
-            unseen &= ~bit(trumpCard);
+        int deal = state.getDealNumber();
+        int played = memory.played(game.getId(), deal);
+        int notTheirs = hand | played | (led == NONE ? 0 : bit(led));
+        int theirs = memory.shownBy(game.getId(), deal, opponent.getUsername());
+        // The trump card face up lies under the deck, and goes aside with it
+        // when it is closed. Once the deck has run out it is in the hand of
+        // whoever drew it last: not in its own and not played, it is theirs.
+        if (deckSize > 0 || closed) {
+            notTheirs |= bit(trumpCard);
+        } else if ((notTheirs & bit(trumpCard)) == 0) {
+            theirs |= bit(trumpCard);
         }
+        theirs &= ~notTheirs;
 
         return new SantaseBotView(
                 hand,
                 playable,
-                unseen,
-                opponent.getHand().size(),
+                ALL & ~notTheirs,
+                opponentHandSize,
                 state.getTrumpCard().getSuit().ordinal(),
                 faceUp,
-                deck.size(),
+                deckSize,
                 closed,
                 closed && bot.equals(state.getClosedByPlayer()),
                 leading,
@@ -187,7 +188,8 @@ public class SantaseBotMoves {
                 scoreOf(opponent),
                 !Boolean.TRUE.equals(bot.getIsBlanked()),
                 !Boolean.TRUE.equals(opponent.getIsBlanked()),
-                bot.isAnnounced());
+                bot.isAnnounced(),
+                theirs);
     }
 
     private static int scoreOf(SantaseSeat seat) {

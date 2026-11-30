@@ -27,6 +27,14 @@ public class SantaseBotConstants {
         return NAMES.get(ThreadLocalRandom.current().nextInt(NAMES.size()));
     }
 
+    /**
+     * Threads playing the computer's seats, for every game of this kind at
+     * once. Its steps are short - milliseconds - and mostly wait between, so
+     * two carry hundreds of games; the second keeps one long think from
+     * holding up the rest.
+     */
+    public static final int THREADS = 2;
+
     /** How long it "looks at its cards" before acting, in milliseconds. */
     public static final int THINK_MIN_MS = 1_100;
     public static final int THINK_MAX_MS = 2_000;

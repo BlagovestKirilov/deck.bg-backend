@@ -126,6 +126,15 @@ class SantaseBotBrainTest {
     }
 
     @Test
+    @DisplayName("its close lost, does not hand the opponent an ace to reach 66 sooner: it keeps the points")
+    void doesNotFeedTheOpponentAfterAFailedClose() {
+        // It closed at 30 to 50 and cannot reach 66 now; nothing of spades or trumps to answer with.
+        SantaseBotView view = view("AC KD QD", "TS 9H JD TC 9C KH", 30, 50)
+                .closed(true).opponentHand(2).answering("JS").build();
+        assertThat(SantaseBotBrain.decide(view, random)).isEqualTo(SantaseBotDecision.play(card("QD")));
+    }
+
+    @Test
     @DisplayName("in the last cards, goes for the ten it knows the opponent holds")
     void huntsTheTen() {
         SantaseBotView view = view("AH 9C", "TH JC", 50, 40).deck(0).build();
@@ -258,7 +267,7 @@ class SantaseBotBrainTest {
 
         SantaseBotView build() {
             return new SantaseBotView(hand, playable, unseen, opponentHandSize, SPADES, faceUp, deck, closed,
-                    closedByMe, led == SantaseBotCards.NONE, led, myScore, opponentScore, true, true, announced);
+                    closedByMe, led == SantaseBotCards.NONE, led, myScore, opponentScore, true, true, announced, 0);
         }
     }
 }
