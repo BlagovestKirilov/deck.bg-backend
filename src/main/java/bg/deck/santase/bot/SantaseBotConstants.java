@@ -52,13 +52,29 @@ public class SantaseBotConstants {
     public static final int TRICK_MIN_MS = 3_200;
     public static final int TRICK_MAX_MS = 4_000;
 
-    /** After a deal ends and it leads the next one: the deal's result is read first. */
-    public static final int NEW_DEAL_MIN_MS = 3_500;
-    public static final int NEW_DEAL_MAX_MS = 4_500;
+    /**
+     * After a deal ends, before it cuts the next one. The player's screen
+     * holds the last trick (1.5 s) and shows the deal's result (2 s) before it
+     * spreads the deck: cutting after that, the cut and the deal are played
+     * out from the moment it cuts, and AFTER_CUT covers them. Cut sooner, the
+     * screen played them late, and it led before the player had their cards.
+     * Within the 8 s the server gives a cutter.
+     */
+    public static final int NEW_DEAL_MIN_MS = 6_000;
+    public static final int NEW_DEAL_MAX_MS = 7_000;
 
-    /** After it cuts and before it leads: the deal is played out on the screen first. */
-    public static final int AFTER_CUT_MIN_MS = 5_500;
-    public static final int AFTER_CUT_MAX_MS = 6_300;
+    /** Before it cuts the first deal of a game: no result to read, only the deck spread. */
+    public static final int FIRST_DEAL_MIN_MS = 2_000;
+    public static final int FIRST_DEAL_MAX_MS = 3_000;
+
+    /**
+     * After it cuts and before it leads. The player's screen plays the cut
+     * and the deal out in about 4.4 s - their six cards are in at 2.7 s, the
+     * trump turned up and the deck laid across it at 4.4 s - and then the
+     * player has at least three seconds to look at their hand.
+     */
+    public static final int AFTER_CUT_MIN_MS = 7_500;
+    public static final int AFTER_CUT_MAX_MS = 8_300;
 
     /**
      * How long a player must have searched before a game against the computer
