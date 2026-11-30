@@ -73,7 +73,7 @@ public class TablaBotPlayer {
         }
         if (more) {
             scheduler.schedule(() -> act(gameId),
-                    pause(TablaBotConstants.STEP_MIN_MS, TablaBotConstants.STEP_MAX_MS), TimeUnit.MILLISECONDS);
+                    nextPause(gameId), TimeUnit.MILLISECONDS);
             return;
         }
         acting.remove(gameId);
@@ -86,6 +86,18 @@ public class TablaBotPlayer {
         } catch (RuntimeException e) {
             log.warn("The computer could not look at табла game {}", gameId, e);
         }
+    }
+
+    /** The pause before its next step: longer when it is only to say it has no move. */
+    private long nextPause(UUID gameId) {
+        try {
+            if (moves.passing(gameId)) {
+                return pause(TablaBotConstants.PASS_MIN_MS, TablaBotConstants.PASS_MAX_MS);
+            }
+        } catch (RuntimeException e) {
+            log.warn("The computer could not look at табла game {}", gameId, e);
+        }
+        return pause(TablaBotConstants.STEP_MIN_MS, TablaBotConstants.STEP_MAX_MS);
     }
 
     private static long pause(int min, int max) {

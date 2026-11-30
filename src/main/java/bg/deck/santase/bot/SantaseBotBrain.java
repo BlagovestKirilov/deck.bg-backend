@@ -204,15 +204,15 @@ final class SantaseBotBrain {
                 default -> 35;
             };
         }
+        // Trumps are not led while the deck is open - nothing has to be
+        // answered yet, so a trump led only spends itself on whatever the
+        // opponent throws. Every one costs more than any plain card; they go
+        // when nothing else is left. The ace before the ten: led from the top.
         return switch (rank(card)) {
-            case NINE -> 25;
-            case JACK -> 20;
-            case QUEEN, KING -> partnerMayCome ? 45 : 22;
-            // The trumps that rule the deal are kept: led for nothing more than
-            // their own points they are spent on whatever the opponent throws,
-            // and its tens and aces are no longer caught. Led only when they
-            // bring it to 66, above.
-            case TEN -> sure ? TRUMP_KEPT - 5 : 50;
+            case NINE -> 55;
+            case JACK -> 50;
+            case QUEEN, KING -> partnerMayCome ? 70 : 52;
+            case TEN -> sure ? TRUMP_KEPT + 5 : 65;
             default -> TRUMP_KEPT;
         };
     }

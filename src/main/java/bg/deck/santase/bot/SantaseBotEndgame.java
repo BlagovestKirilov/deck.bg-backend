@@ -88,8 +88,18 @@ final class SantaseBotEndgame {
             if (gamePoints[i] != topGame || margins[i] < topMargin - slack) {
                 continue;
             }
-            if (best < 0 || slack == 0 && margins[i] > margins[best]
-                    || (slack > 0 || margins[i] == margins[best]) && keptBefore(actions[i], actions[best], view.trump())) {
+            if (best < 0) {
+                best = i;
+                continue;
+            }
+            boolean tied = slack > 0 || margins[i] == margins[best];
+            // Leading a deal it is winning, of cards that end the same it
+            // leads from the top - the ace before the ten. Otherwise it keeps
+            // what it can: a plain card before a trump, the smaller first.
+            boolean preferred = view.leading() && slack == 0
+                    ? points(actions[i]) > points(actions[best])
+                    : keptBefore(actions[i], actions[best], view.trump());
+            if (slack == 0 && margins[i] > margins[best] || tied && preferred) {
                 best = i;
             }
         }

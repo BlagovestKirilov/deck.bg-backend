@@ -142,6 +142,21 @@ class SantaseBotBrainTest {
     }
 
     @Test
+    @DisplayName("does not lead a small trump with the deck open while it has a plain card to lead")
+    void keepsSmallTrumps() {
+        SantaseBotView view = open("TC AD QC JS TH KD", "KC QD AS TS 9H JH", 10, 10).build();
+        int played = SantaseBotBrain.decide(view, random).card();
+        assertThat(played / 6).as("not a spade").isNotEqualTo(SPADES);
+    }
+
+    @Test
+    @DisplayName("in the last cards, sure of both, leads the ace of trumps before the ten")
+    void leadsFromTheTop() {
+        SantaseBotView view = view("AS TS", "9H JH", 30, 20).deck(0).build();
+        assertThat(SantaseBotBrain.decide(view, random)).isEqualTo(SantaseBotDecision.play(card("AS")));
+    }
+
+    @Test
     @DisplayName("in the last cards, goes for the ten it knows the opponent holds")
     void huntsTheTen() {
         SantaseBotView view = view("AH 9C", "TH JC", 50, 40).deck(0).build();
