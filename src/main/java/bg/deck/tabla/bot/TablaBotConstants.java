@@ -43,6 +43,15 @@ public class TablaBotConstants {
     public static final int STEP_MAX_MS = 1_250;
 
     /**
+     * Its first turn after winning the opening throw: how long, from the
+     * throw that decided it, before it moves. The player's screen holds the
+     * decided throw for about 2.55 s and then lights the board; it moves once
+     * the board is there to watch.
+     */
+    public static final int OPENING_WON_MIN_MS = 4_000;
+    public static final int OPENING_WON_MAX_MS = 4_600;
+
+    /**
      * A roll with no move: how long it leaves the dice on the table, its
      * ПОЧИВА beside them, before handing the turn over. Exactly what a
      * person's screen waits (PASS_SHOW_MS in TablaGame.tsx), so a blocked
