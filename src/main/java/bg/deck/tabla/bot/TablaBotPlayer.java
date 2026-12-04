@@ -53,7 +53,9 @@ public class TablaBotPlayer {
     @TransactionalEventListener(fallbackExecution = true)
     public void onTurnMoved(TablaTurnMoved event) {
         if (!acting.contains(event.gameId()) && moves.mustAct(event.gameId())) {
-            start(event.gameId(), pause(TablaBotConstants.THINK_MIN_MS, TablaBotConstants.THINK_MAX_MS));
+            start(event.gameId(), moves.firstTurnAfterOpening(event.gameId())
+                    ? pause(TablaBotConstants.OPENING_WON_MIN_MS, TablaBotConstants.OPENING_WON_MAX_MS)
+                    : pause(TablaBotConstants.THINK_MIN_MS, TablaBotConstants.THINK_MAX_MS));
         }
     }
 
@@ -81,7 +83,7 @@ public class TablaBotPlayer {
         // opening tied, and its die is to be thrown once more.
         try {
             if (moves.mustAct(gameId)) {
-                start(gameId, pause(TablaBotConstants.STEP_MIN_MS, TablaBotConstants.STEP_MAX_MS));
+                start(gameId, nextPause(gameId));
             }
         } catch (RuntimeException e) {
             log.warn("The computer could not look at табла game {}", gameId, e);
@@ -93,6 +95,10 @@ public class TablaBotPlayer {
         try {
             if (moves.passing(gameId)) {
                 return pause(TablaBotConstants.PASS_MIN_MS, TablaBotConstants.PASS_MAX_MS);
+            }
+            // It threw the die that decided the opening, and won it.
+            if (moves.firstTurnAfterOpening(gameId)) {
+                return pause(TablaBotConstants.OPENING_WON_MIN_MS, TablaBotConstants.OPENING_WON_MAX_MS);
             }
         } catch (RuntimeException e) {
             log.warn("The computer could not look at табла game {}", gameId, e);

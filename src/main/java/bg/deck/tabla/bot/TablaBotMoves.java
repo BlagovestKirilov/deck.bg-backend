@@ -1,5 +1,6 @@
 package bg.deck.tabla.bot;
 
+import bg.deck.tabla.engine.BoardState;
 import bg.deck.tabla.engine.Hop;
 import bg.deck.tabla.model.TablaGame;
 import bg.deck.tabla.model.TablaGameState;
@@ -39,6 +40,23 @@ public class TablaBotMoves {
     public TablaBotMoves(TablaService tablaService, TablaUtilService tablaUtilService) {
         this.tablaService = tablaService;
         this.tablaUtilService = tablaUtilService;
+    }
+
+    /**
+     * True when the computer has just won the opening throw: its turn, the
+     * opening's dice on the table, nothing played, the board as it was set.
+     */
+    @Transactional(readOnly = true)
+    public boolean firstTurnAfterOpening(UUID gameId) {
+        return tablaUtilService.findGameById(gameId)
+                .map(game -> {
+                    TablaGameState state = game.getState();
+                    return botSeatOf(game).filter(bot -> mustAct(game, bot)).isPresent()
+                            && !tablaUtilService.isOpening(game)
+                            && state.isRolled() && state.usedDiceCount() == 0
+                            && BoardState.initial().encode().equals(state.getBoard());
+                })
+                .orElse(false);
     }
 
     /** True when the computer has rolled and has no move: all that is left is to hand the turn over. */
