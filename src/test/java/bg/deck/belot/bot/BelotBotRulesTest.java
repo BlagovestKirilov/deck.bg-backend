@@ -307,10 +307,22 @@ class BelotBotRulesTest {
     }
 
     @Test
-    @DisplayName("it does not throw the jack of a suit of two: that is a trick given away")
-    void doesNotAskFromAShortSuit() {
-        BelotBotView view = play("JH 9H 7D 8D KD 7C 8C QC", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST,
+    @DisplayName("two in a row from the top are enough to ask; a jack without its nine is not thrown")
+    void asksOnlyWithCardsInARowFromTheTop() {
+        BelotBotView row = play("JH 9H 7D 8D KD 7C 8C QC", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST,
                 List.of(), List.of(new Play(Seat.NORTH, card("JS")), new Play(Seat.WEST, card("7S"))));
+        assertThat(BelotBotPlay.choose(row)).isEqualTo(card("JH"));
+        BelotBotView gap = play("JH AH 7D 8D KD 7C 8C QC", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST,
+                List.of(), List.of(new Play(Seat.NORTH, card("JS")), new Play(Seat.WEST, card("7S"))));
+        assertThat(BelotBotPlay.choose(gap)).isNotEqualTo(card("JH"));
+    }
+
+    @Test
+    @DisplayName("it asks only on a trick that is surely its side's")
+    void doesNotAskOnATrickNotYetWon() {
+        // North's nine of spades may still be taken by the jack behind it.
+        BelotBotView view = play("JH 9H 7D 8D KD 7C 8C QC", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST,
+                List.of(), List.of(new Play(Seat.NORTH, card("9S")), new Play(Seat.WEST, card("7S"))));
         assertThat(BelotBotPlay.choose(view)).isNotEqualTo(card("JH"));
     }
 

@@ -48,6 +48,9 @@ public class BelotBotConstants {
     /** How long it takes over a card. */
     public static final int CARD_MIN_MS = 1_200;
     public static final int CARD_MAX_MS = 2_200;
+    /** The first card of a hand: after the last three cards are dealt and seen. */
+    public static final int FIRST_CARD_MIN_MS = 4_000;
+    public static final int FIRST_CARD_MAX_MS = 5_000;
 
     /** If a step fails, how long before it looks at the table again. */
     public static final int RETRY_MS = 1_500;
