@@ -17,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -106,6 +107,79 @@ public class BelotTableService {
         log.info("Belot: friendly table {} for {}", saved.getId(), players);
         events.publishEvent(playersOf(saved));
         return saved;
+    }
+
+    /**
+     * Opens a table for one player and three computers: practice, which moves
+     * no rating and no record, and which matchmaking never offers a seat at.
+     * The player sits south, their partner north. Under the matchmaking lock,
+     * as every seating is; a player already at a table is found there instead.
+     *
+     * @param names the three names the computers sit under, for north, west and east
+     */
+    @Transactional
+    public BelotGame openWithComputers(String username, List<String> names) {
+        takeTheMatchmakingLock();
+        Optional<BelotGame> existing = belotGameRepository.findUnfinishedGameOf(username);
+        if (existing.isPresent() && existing.get().getStatus() != BelotGameStatus.WAITING) {
+            return existing.get();
+        }
+        // Waiting somewhere for a fourth: they get up from it first.
+        existing.ifPresent(waiting -> {
+            waiting.getSeats().removeIf(seat -> seat.getUsername().equals(username));
+            if (waiting.getSeats().isEmpty()) {
+                belotGameRepository.delete(waiting);
+            } else {
+                belotGameRepository.save(waiting);
+            }
+        });
+
+        BelotGame table = openTable();
+        table.setFriendly(true);
+        table.add(new BelotSeat(Seat.SOUTH, username));
+        List<Seat> others = List.of(Seat.NORTH, Seat.WEST, Seat.EAST);
+        for (int i = 0; i < others.size(); i++) {
+            table.add(BelotSeat.computer(others.get(i), names.get(i)));
+        }
+        table.setStatus(BelotGameStatus.PLAYING);
+        // The player deals the first hand, as whoever gathers a table does.
+        table.setDealerSeat(Seat.SOUTH);
+        BelotGame saved = belotGameRepository.save(table);
+        log.info("Belot: practice table {} for {} and three computers", saved.getId(), username);
+        events.publishEvent(playersOf(saved));
+        return saved;
+    }
+
+    /**
+     * Fills the free seats of the table this player waits at with computers,
+     * and starts it. It then counts for nobody at it - the others who were
+     * waiting there too - as a table with a computer never does.
+     *
+     * @param names names to sit the computers under, more than are needed
+     * @return the table, or empty when the player is not waiting at one
+     */
+    @Transactional
+    public Optional<BelotGame> fillWithComputers(String username, List<String> names) {
+        takeTheMatchmakingLock();
+        Optional<BelotGame> seated = belotGameRepository.findUnfinishedGameOf(username);
+        if (seated.isEmpty() || seated.get().getStatus() != BelotGameStatus.WAITING) {
+            return Optional.empty();
+        }
+        BelotGame table = seated.get();
+        List<String> free = new ArrayList<>(names);
+        Seat last = null;
+        for (Seat seat : table.freeSeats()) {
+            table.add(BelotSeat.computer(seat, free.removeFirst()));
+            last = seat;
+        }
+        table.setFriendly(true);
+        table.setStatus(BelotGameStatus.PLAYING);
+        // As when a table fills with people: the last to sit down deals.
+        table.setDealerSeat(last != null ? last : Seat.SOUTH);
+        BelotGame saved = belotGameRepository.save(table);
+        log.info("Belot: table {} filled with computers by {}", saved.getId(), username);
+        events.publishEvent(playersOf(saved));
+        return Optional.of(saved);
     }
 
     /** The table this player is at, if any. */

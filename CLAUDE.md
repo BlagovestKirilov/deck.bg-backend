@@ -33,7 +33,14 @@ all four.
   (`TablaTurnTimer`).
 - `bg.deck.belot` — a package apart, with its own `controller`, `service`,
   `repository`, `model`, `config`, `engine` and `enums` (every belot enum,
-  from the card's `Suit` to the deal's `BelotDealStatus`).
+  from the card's `Suit` to the deal's `BelotDealStatus`), and `bot` (the
+  computer at the table: `BelotBotPlayer` plays a computer's seat at a
+  person's pace on `BelotTurnClock`, `BelotBotMoves` does one action per
+  transaction through `BelotService`'s `cutFor / bidFor / playFor`,
+  `BelotBotBidding` and `BelotBotPlay` are its rules, `BelotBotEndgame` plays
+  out the last three tricks over the ways the unseen cards may lie, and
+  `BelotBotView` is all it sees — its own hand, the bidding, the tricks; a
+  seat's `bot` column marks it, and a table with one is friendly).
 - `bg.deck.common`: `controller`, `service`, `scheduler`, `repository`,
   `model`, `security`, `config`, `constant`, `enums`, `exception`, `util` —
   accounts, auth, email, availability, the websocket transport, and what the

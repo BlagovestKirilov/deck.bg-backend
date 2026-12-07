@@ -45,9 +45,20 @@ public class BelotSeat extends BaseEntity {
     @Column(name = "missed_turns", nullable = false)
     private int missedTurns;
 
+    /** Played by the computer ({@code bg.deck.belot.bot}), not by a person. */
+    @Column(nullable = false)
+    private boolean bot = false;
+
     public BelotSeat(Seat seat, String username) {
         this.seat = seat;
         this.username = username;
+    }
+
+    /** A seat for the computer, under the name the table shows it by. */
+    public static BelotSeat computer(Seat seat, String name) {
+        BelotSeat taken = new BelotSeat(seat, name);
+        taken.bot = true;
+        return taken;
     }
 
     public Team team() {

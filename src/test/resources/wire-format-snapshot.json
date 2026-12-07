@@ -37,25 +37,29 @@
       "team" : "NORTH_SOUTH",
       "username" : "petko91",
       "cardsLeft" : 5,
-      "missedTurns" : 0
+      "missedTurns" : 0,
+      "bot" : false
     }, {
       "seat" : "WEST",
       "team" : "EAST_WEST",
       "username" : "ninja2011",
       "cardsLeft" : 5,
-      "missedTurns" : 1
+      "missedTurns" : 1,
+      "bot" : false
     }, {
       "seat" : "SOUTH",
       "team" : "NORTH_SOUTH",
       "username" : "gosho",
       "cardsLeft" : 5,
-      "missedTurns" : 0
+      "missedTurns" : 0,
+      "bot" : false
     }, {
       "seat" : "EAST",
       "team" : "EAST_WEST",
       "username" : "ivan",
       "cardsLeft" : 5,
-      "missedTurns" : 3
+      "missedTurns" : 3,
+      "bot" : true
     } ],
     "yourSeat" : "NORTH",
     "dealNumber" : 3,

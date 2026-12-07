@@ -69,6 +69,11 @@ public class BelotTurnService {
         return belotProperties.dealPause();
     }
 
+    /** How long a finished trick stays on the table before the next may be led. */
+    public Duration trickPause() {
+        return belotProperties.trickPause();
+    }
+
     /** From the last card of a hand to the cut: the trick taken and the count shown. */
     public Duration handPause() {
         return belotProperties.handPause();

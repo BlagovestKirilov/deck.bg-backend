@@ -9,6 +9,8 @@ import bg.deck.belot.model.response.BelotStateResponse;
 import bg.deck.belot.service.BelotPlayerService;
 import bg.deck.belot.service.BelotStatsService;
 import bg.deck.belot.service.BelotService;
+import bg.deck.belot.bot.BelotBotConstants;
+import org.springframework.web.bind.annotation.RequestParam;
 import bg.deck.common.util.AuthenticatedUser;
 import bg.deck.common.util.RankLadder;
 import jakarta.validation.Valid;
@@ -39,6 +41,18 @@ public class BelotController {
     private final BelotStatsService belotStatsService;
 
     /** Sit down: at the table this player already has, or at one short of four. */
+    /**
+     * A table with the computer at it: practice - you and three computers -
+     * or, with {@code fill=true}, the table you are waiting at with its free
+     * seats taken by computers. Neither counts for the rank. The state is the
+     * answer, as it is to a search.
+     */
+    @PostMapping("/search-bot")
+    public ResponseEntity<Void> searchBot(@RequestParam(name = "fill", defaultValue = "false") boolean fill) {
+        belotService.searchWithComputers(AuthenticatedUser.username(), fill, BelotBotConstants.shuffledNames());
+        return ResponseEntity.accepted().build();
+    }
+
     @PostMapping("/search")
     public ResponseEntity<Void> search() {
         belotService.search(AuthenticatedUser.username());

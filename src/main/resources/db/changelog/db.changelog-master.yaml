@@ -169,3 +169,7 @@ databaseChangeLog:
   # The cut of each santase deal.
   - include:
       file: db/changelog/changes/052-santase-cut.yaml
+
+  # A belot seat played by the computer.
+  - include:
+      file: db/changelog/changes/053-belot-bot-seat.yaml
