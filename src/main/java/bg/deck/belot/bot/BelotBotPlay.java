@@ -42,7 +42,7 @@ import java.util.Set;
  *
  * <p>Between partners, by the cards alone ({@link BelotBotReading}): on a
  * trick that is surely its side's, at без коз or всичко коз, it throws the
- * top card of a suit it commands to ask for that suit, and when its partner
+ * top card of a suit it holds from the top down to ask for that suit, and when its partner
  * has asked so it leads that suit at once. A suit its partner threw a small
  * card of it does not lead to. What a seat has announced tells it where some
  * cards are: one its partner holds is no danger to its own.
@@ -270,19 +270,22 @@ final class BelotBotPlay {
     }
 
     /**
-     * The card that asks partner for a suit, at без коз and всичко коз: the
-     * top card of a suit of three or more in which it holds the next one too,
-     * so the suit is still its own once the card is gone - and its points are
-     * in a trick already won.
+     * The card that asks partner for a suit: the top card of a suit in which
+     * it holds the next one too - cards in a row from the highest down - so
+     * the suit is still its own once the card is gone, and its points are in
+     * a trick already won. Thrown only on a trick that is surely its side's.
+     * In a suit contract only once the other side is out of trumps: a suit
+     * shown to them while they can trump it is a suit given to them.
      */
     private static Optional<Card> asking(BelotBotView view, List<Card> legal, Suit led) {
         Contract contract = view.contract();
-        if (contract.trumpSuit().isPresent()) {
+        Optional<Suit> trump = contract.trumpSuit();
+        if (trump.isPresent() && theyMayHoldTrumps(view, trump.get())) {
             return Optional.empty();
         }
         for (Suit suit : Suit.values()) {
             List<Card> cards = of(view.hand(), suit);
-            if (suit == led || cards.size() < 3) {
+            if (suit == led || cards.size() < 2 || trump.map(of -> of == suit).orElse(false)) {
                 continue;
             }
             Card top = strongest(cards, contract);

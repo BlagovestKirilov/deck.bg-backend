@@ -72,7 +72,11 @@ public class BelotBotMoves {
         } else if (deal.getStatus() == BelotDealStatus.BIDDING) {
             think = r.nextLong(BelotBotConstants.BID_MIN_MS, BelotBotConstants.BID_MAX_MS + 1L);
         } else {
-            think = r.nextLong(BelotBotConstants.CARD_MIN_MS, BelotBotConstants.CARD_MAX_MS + 1L);
+            // The first card of a hand waits for the last three cards to be
+            // dealt and looked at: nobody has sorted their eight yet.
+            think = deal.getPlays().isEmpty()
+                    ? r.nextLong(BelotBotConstants.FIRST_CARD_MIN_MS, BelotBotConstants.FIRST_CARD_MAX_MS + 1L)
+                    : r.nextLong(BelotBotConstants.CARD_MIN_MS, BelotBotConstants.CARD_MAX_MS + 1L);
             // Leading the next trick: the last one is still being taken.
             if (deal.currentTrick().isEmpty() && !deal.getPlays().isEmpty()) {
                 think = Math.max(think, belotTurnService.trickPause().toMillis() + 400);
