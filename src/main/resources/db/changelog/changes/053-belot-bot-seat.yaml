@@ -1,0 +1,25 @@
+databaseChangeLog:
+  # A belot seat taken by the computer: practice against three of them, or the
+  # free seats of a table nobody else came to. Not null with a default of
+  # false, so every seat that exists - and every one a person takes - stays a
+  # person's. Adding a column with a default touches no existing value.
+  - changeSet:
+      id: 053-belot-bot-seat
+      author: Blagovest Kirilov
+      comment: belot.seat.bot, a seat played by the computer
+      changes:
+        - addColumn:
+            schemaName: belot
+            tableName: seat
+            columns:
+              - column:
+                  name: bot
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: belot
+            tableName: seat
+            columnName: bot

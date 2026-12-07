@@ -132,6 +132,29 @@ public class BelotService {
     }
 
     /**
+     * A table with the computer at it: practice - this player and three
+     * computers - or, with {@code fill}, the table they are waiting at with
+     * every free seat taken by one. Either counts for nobody. The table is
+     * told as any is, and the state is the answer to the search.
+     *
+     * @param names names for the computers, more than three, already shuffled
+     */
+    @Transactional
+    public void searchWithComputers(String username, boolean fill, List<String> names) {
+        availabilityService.requireAvailable(BELOT, username);
+        belotPlayerService.ensureKnown(username);
+
+        BelotGame table = fill
+                ? belotTableService.fillWithComputers(username, names)
+                        .orElseThrow(() -> new IllegalMoveException(username + " is not waiting at a table to fill"))
+                : belotTableService.openWithComputers(username, names);
+        if (belotDealService.current(table).isEmpty()) {
+            dealNext(table, Duration.ZERO);
+        }
+        tellEveryone(table);
+    }
+
+    /**
      * This player's own view again — a reload, or a reconnect.
      *
      * <p>Returned, so the screen can draw the table from the answer before its
@@ -162,12 +185,22 @@ public class BelotService {
         BelotSeat seat = seatFor(table, username);
         BelotDeal deal = belotDealService.current(table).orElseThrow(
                 () -> new IllegalMoveException("No deal in progress at table " + table.getId()));
+        bidFor(table, deal, new BidAction(seat.getSeat(), request.kind(), request.contract()));
+    }
+
+    /**
+     * A seat's turn of the bidding. The player's own request comes here; so
+     * does the computer, which plays a seat by its table rather than by a
+     * signed-in name.
+     */
+    @Transactional
+    public void bidFor(BelotGame table, BelotDeal deal, BidAction action) {
         if (deal.isAwaitingCut()) {
             throw new IllegalMoveException("The deck has not been cut yet at table " + table.getId());
         }
 
         try {
-            belotDealService.bid(deal, new BidAction(seat.getSeat(), request.kind(), request.contract()));
+            belotDealService.bid(deal, action);
         } catch (IllegalArgumentException e) {
             // The engine refuses a call that is not legal now. From the
             // player's side that is a call that arrived too late, or a client
@@ -198,14 +231,20 @@ public class BelotService {
         BelotSeat seat = seatFor(table, username);
         BelotDeal deal = belotDealService.current(table).orElseThrow(
                 () -> new IllegalMoveException("No deal in progress at table " + table.getId()));
+        cutFor(table, deal, seat.getSeat(), request.at());
+    }
+
+    /** A seat cuts the deck: the player's request, or the computer's. */
+    @Transactional
+    public void cutFor(BelotGame table, BelotDeal deal, Seat seat, int at) {
         if (!deal.isAwaitingCut()) {
             throw new IllegalMoveException("Nothing to cut at table " + table.getId());
         }
-        if (deal.cutter() != seat.getSeat()) {
-            throw new IllegalMoveException(seat.getSeat() + " does not cut at table " + table.getId());
+        if (deal.cutter() != seat) {
+            throw new IllegalMoveException(seat + " does not cut at table " + table.getId());
         }
 
-        belotDealService.cut(deal, request.at(), Instant.now().plus(belotTurnService.dealPause()));
+        belotDealService.cut(deal, at, Instant.now().plus(belotTurnService.dealPause()));
         tellEveryone(table);
     }
 
@@ -233,12 +272,18 @@ public class BelotService {
         BelotSeat seat = seatFor(table, username);
         BelotDeal deal = belotDealService.current(table).orElseThrow(
                 () -> new IllegalMoveException("No deal in progress at table " + table.getId()));
+        playFor(table, deal, seat.getSeat(), request.card(), request.announce(), request.belote());
+    }
+
+    /** A seat plays a card, with what it says as it does: the player's request, or the computer's. */
+    @Transactional
+    public void playFor(BelotGame table, BelotDeal deal, Seat seat, Card card, String announce, Boolean belote) {
         if (belotTurnService.isTakingTrick(deal, Instant.now())) {
             throw new IllegalMoveException("The last trick is still being taken at table " + table.getId());
         }
 
         try {
-            belotPlayService.play(table, deal, seat.getSeat(), request.card(), request.announce(), request.belote());
+            belotPlayService.play(table, deal, seat, card, announce, belote);
         } catch (IllegalArgumentException e) {
             throw new IllegalMoveException(e.getMessage(), e);
         }
@@ -432,7 +477,9 @@ public class BelotService {
      * clock is published from: whatever moved the table, its timer follows.
      */
     private void tellEveryone(BelotGame table) {
-        table.getSeats().forEach(seat -> tell(table, seat.getUsername()));
+        // A computer has no screen: it hears of the turn by the clock below.
+        table.getSeats().stream().filter(seat -> !seat.isBot())
+                .forEach(seat -> tell(table, seat.getUsername()));
         eventPublisher.publishEvent(belotDealService.current(table)
                 .map(this::clockFor)
                 .orElseGet(() -> new BelotTurnClock(table.getId(), null, null)));
@@ -481,7 +528,8 @@ public class BelotService {
                 table.getServerSeedHash(),
                 table.getSeats().stream()
                         .map(taken -> new BelotSeatView(taken.getSeat(), taken.team(),
-                                taken.getUsername(), cardsLeft(deal, taken.getSeat()), taken.getMissedTurns()))
+                                taken.getUsername(), cardsLeft(deal, taken.getSeat()), taken.getMissedTurns(),
+                                taken.isBot()))
                         .toList(),
                 seat,
                 deal.map(BelotDeal::getDealNumber).orElse(null),

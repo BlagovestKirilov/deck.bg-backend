@@ -23,6 +23,7 @@ import bg.deck.santase.service.SantaseStatsService;
 import bg.deck.santase.service.SantaseTableService;
 import bg.deck.santase.service.SantaseTurnTimer;
 import bg.deck.santase.service.WebSocketUtilService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -79,6 +80,7 @@ class SantaseBotGameTest {
     @Autowired private SantaseService santaseService;
     @Autowired private SantaseTableService tables;
     @Autowired private SantasePlayerStatsRepository records;
+    @Autowired private EntityManager entityManager;
 
     @Test
     @DisplayName("is played to the end, and the computer beats a player who plays at random")
@@ -110,6 +112,10 @@ class SantaseBotGameTest {
                 } else {
                     fail("nobody can act at action %d", action);
                 }
+                // Written after every action, as the server writes after every
+                // request: a whole game held back and written at once is not
+                // something the real table ever does.
+                entityManager.flush();
             }
 
             SantaseGame finished = tables.findGameById(id).orElseThrow();
