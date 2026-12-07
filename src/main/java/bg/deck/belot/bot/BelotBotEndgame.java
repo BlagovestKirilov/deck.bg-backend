@@ -22,8 +22,8 @@ import java.util.Set;
  * The last three tricks played out, every way they can go.
  *
  * <p>The computer does not know where the unseen cards lie, only which they
- * are, how many each seat holds, and which suits a seat has shown it is out
- * of. So it deals them out in ways that fit all that, plays each to the end
+ * are, how many each seat holds, which suits a seat has shown it is out of,
+ * and what each has announced. So it deals them out in ways that fit all that, plays each to the end
  * with both pairs at their best - the rules of following, raising and
  * trumping applied as the table applies them - and takes the card that does
  * best over them all, the last trick's ten included.
@@ -51,16 +51,25 @@ final class BelotBotEndgame {
         Map<Seat, Integer> left = cardsLeft(view);
         Map<Seat, Set<Suit>> voids = view.voids();
 
+        Map<Seat, Set<Card>> held = BelotBotReading.held(view);
+
         long[] totals = new long[legal.size()];
         int dealt = 0;
-        for (int attempt = 0; attempt < DEALS * 25 && dealt < DEALS; attempt++) {
-            Map<Seat, List<Card>> hands = deal(view, left, voids, random);
-            if (hands == null) {
-                continue;
+        // First only the ways that fit everything announced; if it finds
+        // none in its tries, the ways that fit the cards it is sure of.
+        for (boolean announced : new boolean[]{true, false}) {
+            for (int attempt = 0; attempt < DEALS * 25 && dealt < DEALS; attempt++) {
+                Map<Seat, List<Card>> hands = deal(view, left, voids, held, announced, random);
+                if (hands == null) {
+                    continue;
+                }
+                dealt++;
+                for (int i = 0; i < legal.size(); i++) {
+                    totals[i] += search.after(hands, view.current(), view.seat(), legal.get(i));
+                }
             }
-            dealt++;
-            for (int i = 0; i < legal.size(); i++) {
-                totals[i] += search.after(hands, view.current(), view.seat(), legal.get(i));
+            if (dealt > 0) {
+                break;
             }
         }
         // Nothing it could deal fits what it has seen: fall back on the rules.
@@ -93,11 +102,14 @@ final class BelotBotEndgame {
 
     /**
      * One way the unseen cards may lie: each given to a seat that still has
-     * room and has not shown it is out of that suit. Null when the cards, in
-     * this order, cannot be placed.
+     * room and has not shown it is out of that suit, the cards it knows a
+     * seat to hold given to that seat first. Null when the cards, in this
+     * order, cannot be placed - or, with {@code announced}, when a seat could
+     * not have announced what it did with the cards this gives it.
      */
     private static Map<Seat, List<Card>> deal(BelotBotView view, Map<Seat, Integer> left,
-                                               Map<Seat, Set<Suit>> voids, Random random) {
+                                               Map<Seat, Set<Suit>> voids, Map<Seat, Set<Card>> held,
+                                               boolean announced, Random random) {
         List<Card> cards = new ArrayList<>(view.unseen());
         Collections.shuffle(cards, random);
         Map<Seat, List<Card>> hands = new EnumMap<>(Seat.class);
@@ -111,6 +123,13 @@ final class BelotBotEndgame {
                 others.add(seat);
             }
         }
+        for (Seat seat : others) {
+            hands.get(seat).addAll(held.get(seat));
+            cards.removeAll(held.get(seat));
+            if (hands.get(seat).size() > left.get(seat)) {
+                return null;
+            }
+        }
         for (Card card : cards) {
             List<Seat> may = others.stream()
                     .filter(seat -> hands.get(seat).size() < left.get(seat) && !voids.get(seat).contains(card.suit()))
@@ -119,6 +138,9 @@ final class BelotBotEndgame {
                 return null;
             }
             hands.get(may.get(random.nextInt(may.size()))).add(card);
+        }
+        if (announced && others.stream().anyMatch(seat -> !BelotBotReading.fits(view, seat, hands.get(seat)))) {
+            return null;
         }
         return hands;
     }

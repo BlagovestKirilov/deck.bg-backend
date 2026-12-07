@@ -5,6 +5,7 @@ import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.engine.Card;
 import bg.deck.belot.enums.BelotDealStatus;
 import bg.deck.belot.enums.BelotGameStatus;
+import bg.deck.belot.enums.DeclarationKind;
 import bg.deck.belot.enums.Seat;
 import bg.deck.belot.enums.Team;
 import bg.deck.belot.model.BelotDeal;
@@ -159,6 +160,8 @@ class BelotBotGameTest {
                     belot.cutFor(table, deal, seat, 8 + random.nextInt(16));
                 } else if (all && Team.of(seat) == byRules) {
                     BelotBotView view = moves.viewOf(table, deal, seat);
+                    assertThat(view.said()).as("it hears the kind of what is announced, and no card of it")
+                            .allMatch(said -> (said.kind() == DeclarationKind.BELOTE) == (said.suit() != null));
                     if (deal.getStatus() == BelotDealStatus.BIDDING) {
                         belot.bidFor(table, deal, BelotBotBidding.choose(view));
                     } else {

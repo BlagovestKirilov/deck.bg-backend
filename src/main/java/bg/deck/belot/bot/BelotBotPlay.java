@@ -39,6 +39,13 @@ import java.util.Set;
  * when it plays last or holds a card nothing beats, plays high in third seat,
  * low in second unless there are points to save. Unable to take: the least
  * it has.
+ *
+ * <p>Between partners, by the cards alone ({@link BelotBotReading}): on a
+ * trick that is surely its side's, at без коз or всичко коз, it throws the
+ * top card of a suit it commands to ask for that suit, and when its partner
+ * has asked so it leads that suit at once. A suit its partner threw a small
+ * card of it does not lead to. What a seat has announced tells it where some
+ * cards are: one its partner holds is no danger to its own.
  */
 final class BelotBotPlay {
 
@@ -98,6 +105,11 @@ final class BelotBotPlay {
             return sure.get();
         }
 
+        // The suit partner asked for with a thrown ace, before the one it named.
+        Optional<Suit> asked = BelotBotReading.askedFor(view, me.partner()).filter(suit -> suit != trump);
+        if (asked.isPresent() && !of(hand, asked.get()).isEmpty()) {
+            return toPartner(view, of(hand, asked.get()));
+        }
         Optional<Suit> partners = view.suitNamedBy(me.partner()).filter(suit -> suit != trump);
         if (partners.isPresent() && !of(hand, partners.get()).isEmpty()) {
             return weakest(of(hand, partners.get()), contract);
@@ -113,6 +125,11 @@ final class BelotBotPlay {
         List<Card> masters = hand.stream().filter(card -> isMaster(view, card)).toList();
         Optional<Suit> partners = view.suitNamedBy(me.partner());
 
+        // Partner threw a jack (an ace, at без коз): that suit, at once.
+        Optional<Suit> asked = BelotBotReading.askedFor(view, me.partner());
+        if (asked.isPresent() && !of(hand, asked.get()).isEmpty()) {
+            return toPartner(view, of(hand, asked.get()));
+        }
         // A bare top card in partner's suit blocks it: out with it first.
         if (partners.isPresent()) {
             List<Card> inPartners = of(hand, partners.get());
@@ -144,13 +161,21 @@ final class BelotBotPlay {
         return smallFromLongest(view, hand, null);
     }
 
+    /** Into the suit partner asked for: its own top card of it if that takes, so it is out of the way, else a small one. */
+    private static Card toPartner(BelotBotView view, List<Card> inSuit) {
+        Card top = strongest(inSuit, view.contract());
+        return isMaster(view, top) ? top : weakest(inSuit, view.contract());
+    }
+
     /**
      * A small card from its longest plain suit - but not a bare second-best
      * card (the nine at всичко коз, the ten otherwise), nor from under one
-     * with a single card beside it: left alone, it may yet take a trick.
+     * with a single card beside it: left alone, it may yet take a trick. A
+     * suit its partner has thrown away comes last too: nothing waits there.
      */
     private static Card smallFromLongest(BelotBotView view, List<Card> hand, Suit trump) {
         Contract contract = view.contract();
+        Set<Suit> partnerWantsNone = BelotBotReading.thrownAway(view, view.seat().partner());
         Card best = null;
         int bestLength = -1;
         for (Suit suit : Suit.values()) {
@@ -164,7 +189,7 @@ final class BelotBotPlay {
             boolean guarded = cards.size() <= 2
                     && cards.stream().anyMatch(card -> card.rank() == secondBest(contract, suit))
                     && !isMaster(view, strongest(cards, contract));
-            int length = guarded ? 0 : cards.size();
+            int length = guarded || partnerWantsNone.contains(suit) ? 0 : cards.size();
             if (length > bestLength) {
                 bestLength = length;
                 best = weakest(cards, contract);
@@ -232,12 +257,41 @@ final class BelotBotPlay {
         if (legal.stream().allMatch(card -> card.suit() == led)) {
             return richest(legal, contract);
         }
+        Optional<Card> asking = asking(view, legal, led);
+        if (asking.isPresent()) {
+            return asking.get();
+        }
         return legal.stream()
                 .max(Comparator.<Card>comparingInt(card -> trump.map(suit -> suit == card.suit()).orElse(false) ? 0 : 1)
                         .thenComparingInt(card -> keepsATrick(view, card) ? 0 : 1)
                         .thenComparingInt(card -> CardPoints.of(card, contract))
                         .thenComparingInt(card -> -strength(card, contract)))
                 .orElseThrow();
+    }
+
+    /**
+     * The card that asks partner for a suit, at без коз and всичко коз: the
+     * top card of a suit of three or more in which it holds the next one too,
+     * so the suit is still its own once the card is gone - and its points are
+     * in a trick already won.
+     */
+    private static Optional<Card> asking(BelotBotView view, List<Card> legal, Suit led) {
+        Contract contract = view.contract();
+        if (contract.trumpSuit().isPresent()) {
+            return Optional.empty();
+        }
+        for (Suit suit : Suit.values()) {
+            List<Card> cards = of(view.hand(), suit);
+            if (suit == led || cards.size() < 3) {
+                continue;
+            }
+            Card top = strongest(cards, contract);
+            Card next = strongest(cards.stream().filter(card -> !card.equals(top)).toList(), contract);
+            if (top.rank() == BelotBotReading.top(contract, suit) && isMaster(view, next) && legal.contains(top)) {
+                return Optional.of(top);
+            }
+        }
+        return Optional.empty();
     }
 
     /** The least it can part with: no trump, no sure trick, few points, a small card. */
@@ -256,12 +310,17 @@ final class BelotBotPlay {
        What it can tell from the cards played
        ------------------------------------------------------------------ */
 
-    /** Nothing it has not seen beats this card in its suit. */
+    /**
+     * Nothing it has not seen beats this card in its suit - a card it knows
+     * its partner to hold aside: that one takes the trick for the same side.
+     */
     static boolean isMaster(BelotBotView view, Card card) {
         Contract contract = view.contract();
         int mine = strength(card, contract);
+        Set<Card> withPartner = BelotBotReading.held(view).get(view.seat().partner());
         return view.unseen().stream()
-                .noneMatch(other -> other.suit() == card.suit() && strength(other, contract) > mine);
+                .noneMatch(other -> other.suit() == card.suit() && strength(other, contract) > mine
+                        && !withPartner.contains(other));
     }
 
     /** A master the other side cannot trump either: a trick. */
@@ -285,8 +344,11 @@ final class BelotBotPlay {
         }
         Map<Seat, Set<Suit>> voids = view.voids();
         boolean outOfSuit = voids.get(opponent).contains(suit);
+        // No trump left that it could hold: all played, or announced in other hands.
+        Map<Seat, Set<Card>> held = BelotBotReading.held(view);
         boolean outOfTrumps = voids.get(opponent).contains(trump.get())
-                || view.unseen().stream().noneMatch(card -> card.suit() == trump.get());
+                || view.unseen().stream().filter(card -> card.suit() == trump.get())
+                        .allMatch(card -> heldElsewhere(held, card, opponent));
         return outOfSuit && !outOfTrumps;
     }
 
@@ -295,7 +357,15 @@ final class BelotBotPlay {
         Seat me = view.seat();
         Map<Seat, Set<Suit>> voids = view.voids();
         boolean bothOut = voids.get(me.next()).contains(trump) && voids.get(me.next().next().next()).contains(trump);
-        return !bothOut && view.unseen().stream().anyMatch(card -> card.suit() == trump);
+        Set<Card> withPartner = BelotBotReading.held(view).get(me.partner());
+        return !bothOut && view.unseen().stream()
+                .anyMatch(card -> card.suit() == trump && !withPartner.contains(card));
+    }
+
+    /** Whether this card is known to be in a hand other than this seat's. */
+    private static boolean heldElsewhere(Map<Seat, Set<Card>> held, Card card, Seat notIn) {
+        return held.entrySet().stream()
+                .anyMatch(entry -> entry.getKey() != notIn && entry.getValue().contains(card));
     }
 
     /* ------------------------------------------------------------------ */

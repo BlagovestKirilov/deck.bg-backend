@@ -32,6 +32,7 @@ import java.util.Set;
  * @param bids     everything said in it, in order
  * @param contract what is being played, or null while the bidding is on
  * @param tricks   every trick so far, the last possibly unfinished
+ * @param said     what has been announced out loud in this hand, as the table heard it
  */
 record BelotBotView(
         Seat seat,
@@ -41,7 +42,8 @@ record BelotBotView(
         Bidding bidding,
         List<BidAction> bids,
         Contract contract,
-        List<Trick> tricks
+        List<Trick> tricks,
+        List<BelotBotSaid> said
 ) {
 
     /** The seat that leads the first trick, and speaks first: the one after the dealer. */
@@ -80,6 +82,19 @@ record BelotBotView(
         for (Trick trick : tricks) {
             for (Play play : trick.plays()) {
                 cards.add(play.card());
+            }
+        }
+        return cards;
+    }
+
+    /** The cards this seat has played so far. */
+    List<Card> playedBy(Seat who) {
+        List<Card> cards = new ArrayList<>();
+        for (Trick trick : tricks) {
+            for (Play play : trick.plays()) {
+                if (play.seat() == who) {
+                    cards.add(play.card());
+                }
             }
         }
         return cards;

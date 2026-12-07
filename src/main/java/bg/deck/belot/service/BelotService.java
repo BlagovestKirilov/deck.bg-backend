@@ -51,6 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -792,6 +793,29 @@ public class BelotService {
         return new BelotDeclarationsView(shown,
                 belotPlayService.declarationPoints(bySeat, Team.NORTH_SOUTH),
                 belotPlayService.declarationPoints(bySeat, Team.EAST_WEST));
+    }
+
+    /**
+     * What each seat has said out loud so far in this hand, and no more: a
+     * sequence or a carré once it has played into the first trick, a belote
+     * once its king or queen is on the table. The table hears only the kind
+     * of each - the computer is told the same, and takes no more from it.
+     */
+    public Map<Seat, List<Declaration>> declarationsSaid(BelotGame table, BelotDeal deal) {
+        List<BelotPlay> plays = deal.getPlays();
+        if (deal.getContract() == null || plays.isEmpty()) {
+            return Map.of();
+        }
+        int firstTrick = plays.getFirst().getTrickNo();
+        Set<Seat> playedIntoFirstTrick = plays.stream()
+                .filter(play -> play.getTrickNo() == firstTrick)
+                .map(BelotPlay::getSeat)
+                .collect(Collectors.toSet());
+        Map<Seat, List<Declaration>> said = new EnumMap<>(Seat.class);
+        belotPlayService.declarationsBySeat(table, deal).forEach((seat, held) -> said.put(seat, held.stream()
+                .filter(declaration -> hasBeenSaid(seat, declaration, playedIntoFirstTrick, plays))
+                .toList()));
+        return said;
     }
 
     /** Whether this seat has reached the point at which it says this out loud. */

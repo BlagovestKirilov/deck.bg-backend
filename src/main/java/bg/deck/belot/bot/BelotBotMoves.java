@@ -4,6 +4,7 @@ import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.engine.Card;
 import bg.deck.belot.enums.BelotDealStatus;
 import bg.deck.belot.enums.BelotGameStatus;
+import bg.deck.belot.enums.DeclarationKind;
 import bg.deck.belot.enums.Seat;
 import bg.deck.belot.model.BelotBid;
 import bg.deck.belot.model.BelotDeal;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -109,7 +111,8 @@ public class BelotBotMoves {
 
     /**
      * What the computer in this seat sees - and only that: its own cards, the
-     * bidding, and the tricks on the table. It never looks at another hand.
+     * bidding, the tricks on the table and what was announced out loud. It
+     * never looks at another hand.
      */
     BelotBotView viewOf(BelotGame table, BelotDeal deal, Seat seat) {
         boolean bidding = deal.getStatus() == BelotDealStatus.BIDDING;
@@ -119,7 +122,20 @@ public class BelotBotMoves {
         List<Card> legal = bidding ? List.of() : belotPlayService.legalFor(table, deal, seat);
         List<BidAction> bids = deal.getBids().stream().map(BelotBid::action).toList();
         return new BelotBotView(seat, hand, legal, deal.getDealerSeat(), deal.bidding(), bids,
-                deal.getContract(), deal.tricks());
+                deal.getContract(), deal.tricks(), bidding ? List.of() : heard(table, deal));
+    }
+
+    /**
+     * What the table has heard announced, as the table hears it: who, and
+     * what kind - not which cards. Only a belote names its suit, by the king
+     * or queen it is said with.
+     */
+    private List<BelotBotSaid> heard(BelotGame table, BelotDeal deal) {
+        List<BelotBotSaid> heard = new ArrayList<>();
+        belotService.declarationsSaid(table, deal).forEach((who, said) -> said.forEach(declaration ->
+                heard.add(new BelotBotSaid(who, declaration.kind(),
+                        declaration.kind() == DeclarationKind.BELOTE ? declaration.suit() : null))));
+        return heard;
     }
 
     /** The deal in progress at this table, when the seat now to act there is a computer's. */

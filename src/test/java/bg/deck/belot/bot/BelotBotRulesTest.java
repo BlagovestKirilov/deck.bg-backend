@@ -8,6 +8,7 @@ import bg.deck.belot.engine.LegalMoves;
 import bg.deck.belot.engine.Play;
 import bg.deck.belot.engine.Trick;
 import bg.deck.belot.enums.Contract;
+import bg.deck.belot.enums.DeclarationKind;
 import bg.deck.belot.enums.Rank;
 import bg.deck.belot.enums.Seat;
 import bg.deck.belot.enums.Suit;
@@ -200,7 +201,7 @@ class BelotBotRulesTest {
         List<Card> hand = cards("AH 7C");
         BelotBotView view = new BelotBotView(ME, hand, LegalMoves.of(hand, tricks.getLast(), ME, Contract.NO_TRUMPS),
                 Seat.EAST, biddingOf(Seat.EAST, List.of(BidAction.bid(Seat.NORTH, Contract.NO_TRUMPS))),
-                List.of(BidAction.bid(Seat.NORTH, Contract.NO_TRUMPS)), Contract.NO_TRUMPS, tricks);
+                List.of(BidAction.bid(Seat.NORTH, Contract.NO_TRUMPS)), Contract.NO_TRUMPS, tricks, List.of());
         assertThat(BelotBotPlay.choose(view)).isEqualTo(card("AH"));
     }
 
@@ -214,6 +215,117 @@ class BelotBotRulesTest {
         assertThat(all).containsExactlyInAnyOrderElementsOf(Deck.full());
     }
 
+    /* ------------------------------------------------------------------
+       What it reads from what was announced
+       ------------------------------------------------------------------ */
+
+    @Test
+    @DisplayName("a belote said with the king: the queen is in that hand")
+    void beloteLeavesTheOtherCard() {
+        BelotBotView view = then(play("JS 9S 8S AC 7C KD 7D", Contract.ALL_TRUMPS, Seat.WEST, Seat.SOUTH),
+                List.of(trick(Seat.WEST, "KH 7H 8H TH")), new BelotBotSaid(Seat.WEST, DeclarationKind.BELOTE, Suit.HEARTS));
+        assertThat(BelotBotReading.held(view).get(Seat.WEST)).containsExactly(card("QH"));
+        assertThat(BelotBotReading.held(view).get(Seat.NORTH)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a hundred announced: it places the cards that are in every sequence still possible")
+    void sequenceWhereItCanOnlyBe() {
+        // Its nines and tens break every five in a row but two, both of hearts.
+        BelotBotView view = then(play("9C TC 9D TD 9S TS 7H AH", Contract.ALL_TRUMPS, Seat.EAST, Seat.SOUTH),
+                List.of(), new BelotBotSaid(Seat.EAST, DeclarationKind.QUINTE, null));
+        assertThat(BelotBotReading.held(view).get(Seat.EAST))
+                .containsExactlyInAnyOrderElementsOf(cards("9H TH JH QH"));
+    }
+
+    @Test
+    @DisplayName("a terz that may be in many places tells it nothing sure")
+    void sequenceThatCouldBeAnywhere() {
+        BelotBotView view = then(play("JH 9H 8H AC 7C KD 7D 8S", Contract.ALL_TRUMPS, Seat.EAST, Seat.SOUTH),
+                List.of(), new BelotBotSaid(Seat.EAST, DeclarationKind.TERZ, null));
+        assertThat(BelotBotReading.held(view).get(Seat.EAST)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a carré announced when it holds one of every rank but the queens: four queens there")
+    void carreOfTheOnlyRankLeft() {
+        BelotBotView view = then(play("JC 9C AC TC KC 7D 8D 7S", Contract.ALL_TRUMPS, Seat.WEST, Seat.SOUTH),
+                List.of(), new BelotBotSaid(Seat.WEST, DeclarationKind.CARRE, null));
+        assertThat(BelotBotReading.held(view).get(Seat.WEST))
+                .containsExactlyInAnyOrderElementsOf(cards("QC QD QH QS"));
+    }
+
+    @Test
+    @DisplayName("a card it knows its partner to hold is no danger to its own")
+    void partnersCardIsNoDanger() {
+        BelotBotView plain = play("9H AC TC KC QC 7D 8D 7S", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST);
+        assertThat(BelotBotPlay.isMaster(plain, card("9H"))).isFalse();
+        // Partner's carré can only be of jacks: the jack of hearts is with it.
+        BelotBotView told = then(plain, List.of(), new BelotBotSaid(Seat.NORTH, DeclarationKind.CARRE, null));
+        assertThat(BelotBotPlay.isMaster(told, card("9H"))).isTrue();
+    }
+
+    @Test
+    @DisplayName("a hand fits what its seat announced only with the cards of it, played or held")
+    void handFitsWhatWasAnnounced() {
+        BelotBotView view = then(play("JS 9S 8S AC 7C KD 7D", Contract.ALL_TRUMPS, Seat.WEST, Seat.SOUTH),
+                List.of(trick(Seat.WEST, "9H 7D 8D TS")), new BelotBotSaid(Seat.WEST, DeclarationKind.TERZ, null));
+        assertThat(BelotBotReading.fits(view, Seat.WEST, cards("7H 8H KC"))).isTrue();
+        assertThat(BelotBotReading.fits(view, Seat.WEST, cards("7H QH KC"))).isFalse();
+    }
+
+    /* ------------------------------------------------------------------
+       Signals between partners
+       ------------------------------------------------------------------ */
+
+    @Test
+    @DisplayName("partner throws a jack on its trick: it leads that suit at once")
+    void leadsTheSuitPartnerAskedFor() {
+        BelotBotView before = play("9S AS 7D 8D KH QH 7C", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST);
+        // Its jack of spades took; north, out of spades, threw the jack of diamonds.
+        BelotBotView view = then(before, List.of(trick(ME, "JS 7S JD 8S")));
+        assertThat(BelotBotReading.askedFor(view, Seat.NORTH)).contains(Suit.DIAMONDS);
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("7D"));
+        // Without the jack thrown it would take its own trick first.
+        assertThat(BelotBotPlay.choose(then(before, List.of(trick(ME, "JS 7S QS 8S"))))).isEqualTo(card("9S"));
+    }
+
+    @Test
+    @DisplayName("the suit asked for is asked for no more once it has been led")
+    void askedOnlyUntilLed() {
+        BelotBotView view = then(play("9S AS 8D KH QH 7C", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST),
+                List.of(trick(ME, "JS 7S JD 8S"), trick(ME, "7D QD 9D KD")));
+        assertThat(BelotBotReading.askedFor(view, Seat.NORTH)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("partner takes the trick surely: it throws the jack of a suit it commands, to ask for it")
+    void asksForItsSuit() {
+        BelotBotView view = play("JH 9H AH 7D 8D 7C 8C QC", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST,
+                List.of(), List.of(new Play(Seat.NORTH, card("JS")), new Play(Seat.WEST, card("7S"))));
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("JH"));
+    }
+
+    @Test
+    @DisplayName("it does not throw the jack of a suit of two: that is a trick given away")
+    void doesNotAskFromAShortSuit() {
+        BelotBotView view = play("JH 9H 7D 8D KD 7C 8C QC", Contract.ALL_TRUMPS, Seat.NORTH, Seat.EAST,
+                List.of(), List.of(new Play(Seat.NORTH, card("JS")), new Play(Seat.WEST, card("7S"))));
+        assertThat(BelotBotPlay.choose(view)).isNotEqualTo(card("JH"));
+    }
+
+    @Test
+    @DisplayName("what partner throws, partner has not: it does not lead to that suit")
+    void doesNotLeadWhatPartnerThrewAway() {
+        BelotBotView before = play("9S 8D 9D QD 7C 8C 7H", Contract.HEARTS, Seat.WEST, Seat.EAST);
+        assertThat(BelotBotPlay.choose(then(before, List.of(trick(ME, "AS 7S KS 8S")))).suit())
+                .isEqualTo(Suit.DIAMONDS);
+        // North, out of spades, threw a small diamond on its ace.
+        BelotBotView view = then(before, List.of(trick(ME, "AS 7S 7D 8S")));
+        assertThat(BelotBotReading.thrownAway(view, Seat.NORTH)).containsExactly(Suit.DIAMONDS);
+        assertThat(BelotBotPlay.choose(view).suit()).isEqualTo(Suit.CLUBS);
+    }
+
     /* ------------------------------------------------------------------ */
 
     /** What it says with these five cards, after what was said before it. */
@@ -221,7 +333,7 @@ class BelotBotRulesTest {
         List<BidAction> said = Arrays.asList(before);
         Bidding bidding = biddingOf(dealer, said);
         assertThat(bidding.toAct()).as("its turn to speak").isEqualTo(ME);
-        return BelotBotBidding.choose(new BelotBotView(ME, cards(hand), List.of(), dealer, bidding, said, null, List.of()));
+        return BelotBotBidding.choose(new BelotBotView(ME, cards(hand), List.of(), dealer, bidding, said, null, List.of(), List.of()));
     }
 
     private static Bidding biddingOf(Seat dealer, List<BidAction> said) {
@@ -246,7 +358,24 @@ class BelotBotRulesTest {
         Trick trick = new Trick(onTheTable);
         List<Trick> tricks = onTheTable.isEmpty() ? List.of() : List.of(trick);
         return new BelotBotView(ME, cards, LegalMoves.of(cards, trick, ME, contract), dealer, bidding, bids,
-                contract, tricks);
+                contract, tricks, List.of());
+    }
+
+    /** The same deal after these finished tricks, it to lead, with this announced at the table. */
+    private static BelotBotView then(BelotBotView view, List<Trick> tricks, BelotBotSaid... said) {
+        return new BelotBotView(view.seat(), view.hand(), view.hand(), view.dealer(), view.bidding(), view.bids(),
+                view.contract(), tricks, List.of(said));
+    }
+
+    /** A finished trick: the cards in the order played, from this seat round the table. */
+    private static Trick trick(Seat leader, String four) {
+        List<Play> plays = new ArrayList<>();
+        Seat seat = leader;
+        for (Card card : cards(four)) {
+            plays.add(new Play(seat, card));
+            seat = seat.next();
+        }
+        return new Trick(plays);
     }
 
     /** Six finished tricks made of every card but these eight, four to a trick, north leading each. */
