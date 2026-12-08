@@ -19,7 +19,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * The last three tricks played out, every way they can go.
+ * The last four tricks played out, every way they can go.
  *
  * <p>The computer does not know where the unseen cards lie, only which they
  * are, how many each seat holds, which suits a seat has shown it is out of,
@@ -31,9 +31,11 @@ import java.util.Set;
 final class BelotBotEndgame {
 
     /** With this many cards or fewer in its hand, the rest is searched. */
-    static final int CARDS = 3;
+    static final int CARDS = 4;
     /** How many ways of dealing the unseen cards are played out for one card. */
     private static final int DEALS = 40;
+    /** More than any hand can be worth: the bounds of the search. */
+    private static final int LIMIT = 100_000;
 
     private final Contract contract;
     private final Seat me;
@@ -78,12 +80,26 @@ final class BelotBotEndgame {
         }
         int best = 0;
         for (int i = 1; i < legal.size(); i++) {
-            if (totals[i] > totals[best] || totals[i] == totals[best]
-                    && CardPoints.of(legal.get(i), view.contract()) < CardPoints.of(legal.get(best), view.contract())) {
+            if (totals[i] > totals[best] || totals[i] == totals[best] && before(legal.get(i), legal.get(best), view)) {
                 best = i;
             }
         }
         return legal.get(best);
+    }
+
+    /**
+     * Which of two cards that come to the same goes first. Of one suit, the
+     * higher: cards in a row are played from the top - the ace, then the ten;
+     * the jack of trumps, then the nine - so the partner reads what is left.
+     * Of two suits, the one worth less.
+     */
+    private static boolean before(Card card, Card other, BelotBotView view) {
+        Contract contract = view.contract();
+        if (card.suit() == other.suit()) {
+            boolean trump = contract.isTrump(card.suit());
+            return card.rank().strength(trump) > other.rank().strength(trump);
+        }
+        return CardPoints.of(card, contract) < CardPoints.of(other, contract);
     }
 
     /** How many cards each other seat still holds: eight, less what it has played. */
@@ -148,14 +164,14 @@ final class BelotBotEndgame {
     /** What the rest of the deal is worth to its pair after this card, with these hands. */
     private int after(Map<Seat, List<Card>> hands, Trick trick, Seat seat, Card card) {
         hands.get(seat).remove(card);
-        int value = played(hands, trick.with(new Play(seat, card)), seat);
+        int value = played(hands, trick.with(new Play(seat, card)), seat, -LIMIT, LIMIT);
         hands.get(seat).add(card);
         return value;
     }
 
-    private int played(Map<Seat, List<Card>> hands, Trick trick, Seat by) {
+    private int played(Map<Seat, List<Card>> hands, Trick trick, Seat by, int alpha, int beta) {
         if (trick.plays().size() < Seat.values().length) {
-            return best(hands, trick, by.next());
+            return best(hands, trick, by.next(), alpha, beta);
         }
         Seat winner = TrickResolver.winning(trick, contract).orElseThrow().seat();
         int points = trick.plays().stream().mapToInt(play -> CardPoints.of(play.card(), contract)).sum();
@@ -164,17 +180,32 @@ final class BelotBotEndgame {
             points += CardPoints.lastTrick(contract);
         }
         int signed = winner == me || winner.isPartnerOf(me) ? points : -points;
-        return over ? signed : signed + best(hands, Trick.empty(), winner);
+        return over ? signed : signed + best(hands, Trick.empty(), winner, alpha - signed, beta - signed);
     }
 
-    /** The best this seat can do from here: its own pair's most, the other pair's least. */
-    private int best(Map<Seat, List<Card>> hands, Trick trick, Seat seat) {
+    /**
+     * The best this seat can do from here: its own pair's most, the other
+     * pair's least. A line that is already worse than one found elsewhere
+     * is not played to its end.
+     */
+    private int best(Map<Seat, List<Card>> hands, Trick trick, Seat seat, int alpha, int beta) {
         boolean ours = seat == me || seat.isPartnerOf(me);
         List<Card> legal = List.copyOf(LegalMoves.of(hands.get(seat), trick, seat, contract));
-        int best = ours ? Integer.MIN_VALUE : Integer.MAX_VALUE;
+        int best = ours ? -LIMIT : LIMIT;
         for (Card card : legal) {
-            int value = after(hands, trick, seat, card);
-            best = ours ? Math.max(best, value) : Math.min(best, value);
+            hands.get(seat).remove(card);
+            int value = played(hands, trick.with(new Play(seat, card)), seat, alpha, beta);
+            hands.get(seat).add(card);
+            if (ours) {
+                best = Math.max(best, value);
+                alpha = Math.max(alpha, best);
+            } else {
+                best = Math.min(best, value);
+                beta = Math.min(beta, best);
+            }
+            if (alpha >= beta) {
+                break;
+            }
         }
         return best;
     }

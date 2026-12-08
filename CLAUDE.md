@@ -37,9 +37,12 @@ all four.
   computer at the table: `BelotBotPlayer` plays a computer's seat at a
   person's pace on `BelotTurnClock`, `BelotBotMoves` does one action per
   transaction through `BelotService`'s `cutFor / bidFor / playFor`,
-  `BelotBotBidding` and `BelotBotPlay` are its rules, `BelotBotEndgame` plays
-  out the last three tricks over the ways the unseen cards may lie, and
-  `BelotBotView` is all it sees — its own hand, the bidding, the tricks; a
+  `BelotBotBidding` and `BelotBotPlay` are its rules, `BelotBotReading` what it
+  takes from announcements and from a partner's thrown cards, `BelotBotEndgame`
+  plays out the last four tricks over the ways the unseen cards may lie, and
+  `BelotBotView` is all it sees — its own hand, the bidding, the tricks, and
+  what was announced as the table heard it (`BelotBotSaid`: the kind, never
+  the cards); a
   seat's `bot` column marks it, and a table with one is friendly).
 - `bg.deck.common`: `controller`, `service`, `scheduler`, `repository`,
   `model`, `security`, `config`, `constant`, `enums`, `exception`, `util` —

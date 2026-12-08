@@ -1,5 +1,6 @@
 package bg.deck.common.security;
 
+import bg.deck.common.enums.TokenKind;
 import bg.deck.common.service.JwtService;
 import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
@@ -77,7 +78,7 @@ class JwtAuthenticationFilterTest {
     void validTokenAuthenticates() throws Exception {
         when(jwtService.extractUsername("good.jwt")).thenReturn("petko91");
         when(jwtService.extractRole("good.jwt")).thenReturn("ROLE_USER");
-        when(jwtService.isTokenValid("good.jwt")).thenReturn(true);
+        when(jwtService.accepts("good.jwt", TokenKind.ACCESS)).thenReturn(true);
 
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/santase/state");
         request.addHeader("Authorization", "Bearer good.jwt");

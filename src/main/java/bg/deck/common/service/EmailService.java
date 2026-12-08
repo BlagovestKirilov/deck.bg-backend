@@ -2,6 +2,7 @@ package bg.deck.common.service;
 
 import bg.deck.common.config.TemplateLoader;
 import bg.deck.common.constant.LogConstants;
+import bg.deck.common.util.EmailMask;
 import bg.deck.common.model.EmailConfirmation;
 import bg.deck.common.model.ForgotPassword;
 import bg.deck.common.model.UserDeletion;
@@ -105,9 +106,9 @@ public class EmailService {
             helper.setSentDate(Date.from(email.queuedAt()));
 
             javaMailSender.send(message);
-            log.info(LogConstants.EMAIL_SENT_LOG, email.to());
+            log.info(LogConstants.EMAIL_SENT_LOG, EmailMask.of(email.to()));
         } catch (MessagingException | MailException ex) {
-            log.error(LogConstants.EMAIL_SEND_FAILED, email.to(), ex);
+            log.error(LogConstants.EMAIL_SEND_FAILED, EmailMask.of(email.to()), ex);
         }
     }
 

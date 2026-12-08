@@ -1,6 +1,7 @@
 package bg.deck.common;
 
 import bg.deck.common.security.StompAuthChannelInterceptor;
+import bg.deck.common.enums.TokenKind;
 import bg.deck.common.service.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,10 +43,10 @@ class StompAuthChannelInterceptorTest {
 
         when(jwtService.extractUsername(VALID)).thenReturn("petko91");
         when(jwtService.extractRole(VALID)).thenReturn("ROLE_USER");
-        when(jwtService.isTokenValid(VALID)).thenReturn(true);
+        when(jwtService.accepts(VALID, TokenKind.ACCESS)).thenReturn(true);
 
         when(jwtService.extractUsername(EXPIRED)).thenReturn("petko91");
-        when(jwtService.isTokenValid(EXPIRED)).thenReturn(false);
+        when(jwtService.accepts(EXPIRED, TokenKind.ACCESS)).thenReturn(false);
     }
 
     private Message<byte[]> frame(StompCommand command, String authorization, String destination, Principal user) {

@@ -5,9 +5,10 @@ import bg.deck.common.constant.ExceptionConstants;
 import bg.deck.common.constant.LogConstants;
 import bg.deck.common.enums.EmailConfirmationStatus;
 import bg.deck.common.enums.ForgotPasswordStatus;
-import bg.deck.common.exception.EmailAlreadyExistsException;
+import bg.deck.common.enums.TokenKind;
 import bg.deck.common.exception.EmailNotConfirmedException;
 import bg.deck.common.exception.InvalidCredentialsException;
+import bg.deck.common.exception.TooManyAttemptsException;
 import bg.deck.common.exception.InvalidLinkException;
 import bg.deck.common.exception.InvalidPasswordException;
 import bg.deck.common.exception.InvalidTokenException;
@@ -20,6 +21,7 @@ import bg.deck.common.model.request.ForgotPasswordEmailRequest;
 import bg.deck.common.model.request.LoginRequest;
 import bg.deck.common.model.request.RegisterRequest;
 import bg.deck.common.model.response.AuthResponse;
+import bg.deck.common.util.EmailMask;
 import bg.deck.common.util.TokenFingerprint;
 import bg.deck.common.util.UserMapper;
 import io.jsonwebtoken.JwtException;
@@ -53,13 +55,32 @@ public class AuthService {
     private final UserMapper userMapper;
     private final JwtService jwtService;
     private final EmailService emailService;
+    private final LoginAttemptService loginAttemptService;
+
+    /**
+     * A hash to check a password against when there is no such account, so
+     * the answer takes as long as it does for one that exists: the time a
+     * sign-in takes must not say which names are taken. Made on first use.
+     */
+    private volatile String noAccountHash;
 
     public AuthResponse login(LoginRequest loginRequest, HttpServletRequest request) {
         log.info(TRY_LOGIN_LOG, loginRequest.username());
 
-        User user = userAccountService.findByUsername(loginRequest.username())
-                .filter(foundUser -> passwordEncoder.matches(loginRequest.password(), foundUser.getPassword()))
-                .orElseThrow(() -> new InvalidCredentialsException(loginRequest.username()));
+        // Too many wrong passwords lately: no sign-in is taken, right or wrong,
+        // so a guessing run learns nothing from the one that would have worked.
+        if (loginAttemptService.isLocked(loginRequest.username())) {
+            throw new TooManyAttemptsException(loginRequest.username());
+        }
+        Optional<User> account = userAccountService.findByUsername(loginRequest.username());
+        String hash = account.map(User::getPassword).orElseGet(this::noAccountHash);
+        boolean matches = passwordEncoder.matches(loginRequest.password(), hash);
+        if (account.isEmpty() || !matches) {
+            loginAttemptService.failed(loginRequest.username());
+            throw new InvalidCredentialsException(loginRequest.username());
+        }
+        loginAttemptService.succeeded(loginRequest.username());
+        User user = account.get();
 
         log.info(SUCCESSFUL_LOGIN_LOG, loginRequest.username());
 
@@ -82,8 +103,20 @@ public class AuthService {
             throw new UserAlreadyExistsException(registerRequest.username());
         }
 
-        if (userAccountService.existsByEmail(registerRequest.email())) {
-            throw new EmailAlreadyExistsException(registerRequest.email());
+        // An address that already has an account gets the same answer as a
+        // new one - otherwise this form tells anyone which addresses are
+        // registered here. What differs is the email: the owner of the
+        // address is sent the way back into the account they have.
+        Optional<User> owner = userAccountService.findByEmail(registerRequest.email());
+        if (owner.isPresent()) {
+            // The same work as a real registration, so the time does not tell either.
+            passwordEncoder.encode(registerRequest.password());
+            remindOfAccount(owner.get());
+            log.info(LogConstants.REGISTER_EMAIL_TAKEN, registerRequest.username());
+            return AuthResponse.builder()
+                    .status(HttpStatus.OK.getReasonPhrase())
+                    .message(LogConstants.SUCCESSFUL_REGISTER)
+                    .build();
         }
 
         User user = userMapper.toEntity(registerRequest);
@@ -103,6 +136,29 @@ public class AuthService {
                 .build();
     }
 
+    /**
+     * Somebody registered with an address that has an account already: its
+     * owner is sent what they would have asked for themselves - a new
+     * confirmation link if the account was never confirmed, else a link to
+     * set a new password. Asking again ends the link before it.
+     */
+    private void remindOfAccount(User owner) {
+        if (Boolean.TRUE.equals(owner.getIsEmailConfirmed())) {
+            emailService.sendForgotPasswordEmail(forgotPasswordService.issueFor(owner));
+        } else {
+            emailService.sendConfirmationEmail(emailConfirmationService.issueFor(owner));
+        }
+    }
+
+    private String noAccountHash() {
+        String hash = noAccountHash;
+        if (hash == null) {
+            hash = passwordEncoder.encode(UUID.randomUUID().toString());
+            noAccountHash = hash;
+        }
+        return hash;
+    }
+
     public AuthResponse refreshToken(String refreshToken) {
         String username;
         try {
@@ -120,7 +176,7 @@ public class AuthService {
         User user = userAccountService.findByUsername(username)
                 .orElseThrow(() -> new InvalidCredentialsException(username));
 
-        if (username != null && jwtService.isTokenValid(refreshToken)) {
+        if (username != null && jwtService.accepts(refreshToken, TokenKind.REFRESH)) {
 
             log.info(LogConstants.SUCCESSFUL_REFRESH_TOKEN);
             // A refresh is a visit: a player who stays signed in never logs in again.
@@ -165,7 +221,7 @@ public class AuthService {
         if (EmailConfirmationStatus.CONFIRMED.equals(emailConfirmation.getStatus())) {
             log.info(
                     LogConstants.EMAIL_ALREADY_CONFIRMED,
-                    confirmationToken,
+                    TokenFingerprint.of(confirmationToken),
                     emailConfirmation.getUser().getUsername()
             );
             return false;
@@ -178,7 +234,7 @@ public class AuthService {
 
         log.info(
                 LogConstants.EMAIL_CONFIRMED_SUCCESSFULLY,
-                confirmationToken,
+                TokenFingerprint.of(confirmationToken),
                 emailConfirmation.getUser().getUsername()
         );
 
@@ -188,7 +244,7 @@ public class AuthService {
     public void forgotPassword(ForgotPasswordEmailRequest forgotPasswordEmailRequest) {
         String email = forgotPasswordEmailRequest.email();
 
-        log.info(LogConstants.FORGOT_PASSWORD_STARTED, email);
+        log.info(LogConstants.FORGOT_PASSWORD_STARTED, EmailMask.of(email));
 
         Optional<User> account = userAccountService.findByEmail(email)
                 .filter(user -> Boolean.TRUE.equals(user.getIsEmailConfirmed()));
@@ -198,7 +254,7 @@ public class AuthService {
         // anyone who asks which addresses are registered here, which is a list
         // worth having before a password-guessing run.
         if (account.isEmpty()) {
-            log.warn(LogConstants.FORGOT_PASSWORD_EMAIL_NOT_CONFIRMED, email);
+            log.warn(LogConstants.FORGOT_PASSWORD_EMAIL_NOT_CONFIRMED, EmailMask.of(email));
             return;
         }
 
@@ -207,7 +263,7 @@ public class AuthService {
 
         emailService.sendForgotPasswordEmail(forgotPassword);
 
-        log.info(LogConstants.FORGOT_PASSWORD_EMAIL_SENT, email);
+        log.info(LogConstants.FORGOT_PASSWORD_EMAIL_SENT, EmailMask.of(email));
     }
 
     public void changeForgottenPassword(ChangeForgottenPasswordRequest changeForgottenPasswordRequest) {
@@ -228,10 +284,15 @@ public class AuthService {
         }
 
         user.setPassword(passwordEncoder.encode(changeForgottenPasswordRequest.newPassword()));
+        // Whoever was signed in with the old password is signed out: a reset
+        // is what somebody does when the account may be in other hands.
+        userAccountService.endSessions(user);
         userAccountService.save(user);
 
         forgotPassword.setStatus(ForgotPasswordStatus.SUCCESS);
         forgotPasswordService.save(forgotPassword);
+        // The owner is back in: wrong passwords from before no longer count.
+        loginAttemptService.succeeded(user.getUsername());
 
         log.info(LogConstants.PASSWORD_CHANGE_SUCCESS, user.getUsername());
     }

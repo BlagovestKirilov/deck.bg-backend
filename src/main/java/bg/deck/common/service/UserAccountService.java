@@ -101,6 +101,24 @@ public class UserAccountService {
     }
 
     /**
+     * The session number this account is on, as the database has it now, or
+     * nothing when the account is gone. Asked for every token presented, so a
+     * password changed or an account deleted counts from the next request.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Integer> tokenVersion(String username) {
+        return username == null ? Optional.empty() : userRepository.tokenVersionOf(username);
+    }
+
+    /**
+     * Ends every session this account has: each token minted so far carries
+     * the old number and is refused from here on. The caller saves the user.
+     */
+    public void endSessions(User user) {
+        user.setTokenVersion(user.getTokenVersion() + 1);
+    }
+
+    /**
      * Whether this account is an admin, as the database has it now — not as a
      * token minted earlier says. Asked on every /admin request, so a role set
      * or taken away by hand counts from the next request on.

@@ -45,4 +45,12 @@ public class User extends BaseUser {
      */
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
+
+    /**
+     * Which sessions of this account still count: the number every token
+     * carries from when it was minted. Raised when the password changes, and
+     * every token from before is refused from then on.
+     */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
 }

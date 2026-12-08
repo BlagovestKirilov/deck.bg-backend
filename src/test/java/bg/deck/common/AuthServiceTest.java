@@ -1,8 +1,10 @@
 package bg.deck.common;
 
 import bg.deck.common.exception.InvalidCredentialsException;
+import bg.deck.common.exception.TooManyAttemptsException;
 import bg.deck.common.exception.InvalidTokenException;
 import bg.deck.common.exception.UserAlreadyExistsException;
+import bg.deck.common.enums.TokenKind;
 import bg.deck.common.model.User;
 import bg.deck.common.model.request.LoginRequest;
 import bg.deck.common.model.request.RegisterRequest;
@@ -10,6 +12,7 @@ import bg.deck.common.model.response.AuthResponse;
 import bg.deck.common.service.AuthService;
 import bg.deck.common.service.EmailConfirmationService;
 import bg.deck.common.service.ForgotPasswordService;
+import bg.deck.common.service.LoginAttemptService;
 import bg.deck.common.service.UserAccountService;
 import bg.deck.common.service.EmailService;
 import bg.deck.common.service.JwtService;
@@ -36,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -53,6 +57,8 @@ class AuthServiceTest {
     private EmailConfirmationService emailConfirmationService;
     @Mock
     private EmailService emailService;
+    @Mock
+    private LoginAttemptService loginAttemptService;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
@@ -109,6 +115,35 @@ class AuthServiceTest {
         }
 
         @Test
+        @DisplayName("A wrong password is counted, and a locked account takes no sign-in at all")
+        void login_CountsFailuresAndRefusesWhenLocked() {
+            LoginRequest request = new LoginRequest(username, "wrong-password");
+            when(userAccountService.findByUsername(username)).thenReturn(Optional.of(testUser));
+            when(passwordEncoder.matches("wrong-password", testUser.getPassword())).thenReturn(false);
+
+            assertThrows(InvalidCredentialsException.class, () -> authService.login(request, httpServletRequest));
+            verify(loginAttemptService).failed(username);
+
+            when(loginAttemptService.isLocked(username)).thenReturn(true);
+            assertThrows(TooManyAttemptsException.class, () -> authService.login(request, httpServletRequest));
+            // Not even looked up: the right password would be refused as well.
+            verify(userAccountService, times(1)).findByUsername(username);
+        }
+
+        @Test
+        @DisplayName("A name with no account is checked against a hash all the same, and counted")
+        void login_NoSuchAccount_TakesTheSameWork() {
+            LoginRequest request = new LoginRequest("nobody", password);
+            when(userAccountService.findByUsername("nobody")).thenReturn(Optional.empty());
+            when(passwordEncoder.encode(any())).thenReturn("some-hash");
+
+            assertThrows(InvalidCredentialsException.class, () -> authService.login(request, httpServletRequest));
+
+            verify(passwordEncoder).matches(password, "some-hash");
+            verify(loginAttemptService).failed("nobody");
+        }
+
+        @Test
         void login_InvalidCredentials_ThrowsException() {
             // given
             LoginRequest request = new LoginRequest(username, "wrong-password");
@@ -139,7 +174,7 @@ class AuthServiceTest {
 
             testUser.setPassword(password);
             when(userAccountService.existsByUsername(username)).thenReturn(false);
-            when(userAccountService.existsByEmail("test@example.com")).thenReturn(false);
+            when(userAccountService.findByEmail("test@example.com")).thenReturn(Optional.empty());
             when(userMapper.toEntity(request)).thenReturn(testUser);
             when(passwordEncoder.encode(password)).thenReturn("encodedPassword");
 
@@ -162,6 +197,23 @@ class AuthServiceTest {
         }
 
         @Test
+        @DisplayName("An address that has an account gets the same answer, no new account, and its owner a way back in")
+        void register_EmailTaken_AnswersTheSameAndWritesToTheOwner() {
+            RegisterRequest request = new RegisterRequest("newcomer", password, "test@example.com");
+            testUser.setIsEmailConfirmed(true);
+            when(userAccountService.existsByUsername("newcomer")).thenReturn(false);
+            when(userAccountService.findByEmail("test@example.com")).thenReturn(Optional.of(testUser));
+
+            AuthResponse response = authService.register(request);
+
+            assertEquals(HttpStatus.OK.getReasonPhrase(), response.status());
+            verify(userAccountService, never()).save(any());
+            verify(forgotPasswordService).issueFor(testUser);
+            verify(emailService).sendForgotPasswordEmail(any());
+            verify(emailService, never()).sendConfirmationEmail(any());
+        }
+
+        @Test
         void register_UserExists_ThrowsException() {
             RegisterRequest request = new RegisterRequest(username, null, null);
 
@@ -181,7 +233,7 @@ class AuthServiceTest {
             String oldRefreshToken = "valid-refresh-token";
             when(jwtService.extractUsername(oldRefreshToken)).thenReturn(username);
             when(userAccountService.findByUsername(username)).thenReturn(Optional.of(testUser));
-            when(jwtService.isTokenValid(oldRefreshToken)).thenReturn(true);
+            when(jwtService.accepts(oldRefreshToken, TokenKind.REFRESH)).thenReturn(true);
             when(jwtService.generateToken(testUser)).thenReturn("new-access-token");
             when(jwtService.generateRefreshToken(testUser)).thenReturn("new-refresh-token");
 
@@ -197,7 +249,7 @@ class AuthServiceTest {
             String invalidToken = "invalid-token";
             when(jwtService.extractUsername(invalidToken)).thenReturn(username);
             when(userAccountService.findByUsername(username)).thenReturn(Optional.of(testUser));
-            when(jwtService.isTokenValid(invalidToken)).thenReturn(false);
+            when(jwtService.accepts(invalidToken, TokenKind.REFRESH)).thenReturn(false);
 
             assertThrows(InvalidTokenException.class, () -> authService.refreshToken(invalidToken));
             verify(userAccountService, never()).markSeen(any());

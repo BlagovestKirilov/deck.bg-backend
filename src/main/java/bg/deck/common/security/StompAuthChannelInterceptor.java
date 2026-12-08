@@ -1,5 +1,6 @@
 package bg.deck.common.security;
 
+import bg.deck.common.enums.TokenKind;
 import bg.deck.common.service.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -85,7 +86,7 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             throw new BadCredentialsException("The game socket's token could not be read.", e);
         }
 
-        if (username == null || !jwtService.isTokenValid(jwt)) {
+        if (username == null || !jwtService.accepts(jwt, TokenKind.ACCESS)) {
             log.warn("Game socket refused: the token is not valid for {}", username);
             throw new BadCredentialsException("The game socket's token is not valid.");
         }

@@ -27,10 +27,10 @@ import java.util.Set;
  * partner named, and otherwise leads small from its longest suit.
  *
  * <p>Leading без коз or всичко коз: a bare top card in its partner's suit is
- * led at once, so the suit is not blocked. With tricks of its own it takes
- * them and then leads to its partner. Otherwise it works on a long suit -
- * three or more - rather than cashing every top card: the small cards of a
- * long suit become tricks once the high ones are out. It does not lead a bare
+ * led at once, so the suit is not blocked. At всичко коз it takes its own
+ * tricks first, from the top, and then leads to its partner or works on a
+ * long suit - three or more - with a small card. At без коз the long suit
+ * comes before the aces, which stay to stop the other suits. It does not lead a bare
  * nine (ten, at без коз), nor from under one with a single card beside it.
  *
  * <p>Following: its partner taking the trick surely, it gives points - but
@@ -39,6 +39,10 @@ import java.util.Set;
  * when it plays last or holds a card nothing beats, plays high in third seat,
  * low in second unless there are points to save. Unable to take: the least
  * it has.
+ *
+ * <p>Partner led to it and the trick is not yet safe: it takes with its card
+ * that nothing beats, and gives the suit back when it leads. Last to play on
+ * a plain suit under a trump contract, it takes with its richest card.
  *
  * <p>Between partners, by the cards alone ({@link BelotBotReading}): on a
  * trick that is surely its side's, at без коз or всичко коз, it throws the
@@ -57,7 +61,7 @@ final class BelotBotPlay {
         if (legal.size() == 1) {
             return legal.getFirst();
         }
-        // The last three tricks are played out, every way the unseen cards may lie.
+        // The last four tricks are played out, every way the unseen cards may lie.
         if (view.hand().size() <= BelotBotEndgame.CARDS) {
             return BelotBotEndgame.best(view);
         }
@@ -86,7 +90,10 @@ final class BelotBotPlay {
         boolean ours = declarer == me || declarer.isPartnerOf(me);
 
         List<Card> trumps = of(hand, trump);
-        if (ours && theyMayHoldTrumps(view, trump) && !trumps.isEmpty()) {
+        // Its last trump is not drawn with: it is kept for the last trick and
+        // its ten. From four cards on, the search decides when it goes.
+        boolean keptForLast = trumps.size() == 1 && hand.size() > 1 && hand.size() <= 5;
+        if (ours && theyMayHoldTrumps(view, trump) && !trumps.isEmpty() && !keptForLast) {
             Card top = strongest(trumps, contract);
             if (isMaster(view, top)) {
                 return top;
@@ -110,7 +117,8 @@ final class BelotBotPlay {
         if (asked.isPresent() && !of(hand, asked.get()).isEmpty()) {
             return toPartner(view, of(hand, asked.get()));
         }
-        Optional<Suit> partners = view.suitNamedBy(me.partner()).filter(suit -> suit != trump);
+        Optional<Suit> partners = view.suitNamedBy(me.partner()).or(() -> ledByPartner(view))
+                .filter(suit -> suit != trump);
         if (partners.isPresent() && !of(hand, partners.get()).isEmpty()) {
             return weakest(of(hand, partners.get()), contract);
         }
@@ -123,7 +131,7 @@ final class BelotBotPlay {
         Seat me = view.seat();
         List<Card> hand = view.legal();
         List<Card> masters = hand.stream().filter(card -> isMaster(view, card)).toList();
-        Optional<Suit> partners = view.suitNamedBy(me.partner());
+        Optional<Suit> partners = view.suitNamedBy(me.partner()).or(() -> ledByPartner(view));
 
         // Partner threw a jack (an ace, at без коз): that suit, at once.
         Optional<Suit> asked = BelotBotReading.askedFor(view, me.partner());
@@ -148,17 +156,37 @@ final class BelotBotPlay {
             }
             return weakest(of(hand, partners.get()), contract);
         }
-        // A long suit is worked on: its top card if that takes, else a small
-        // one, which gives up a trick it was giving anyway and makes the rest.
         Optional<List<Card>> longSuit = longestSuit(hand, 3, null);
-        if (longSuit.isPresent()) {
+        // At без коз a long suit is worked on before the aces are cashed:
+        // its top card if that takes, else a small one, and the aces stay
+        // to stop the other suits and to get the lead back.
+        if (contract == Contract.NO_TRUMPS && longSuit.isPresent()) {
             Card top = strongest(longSuit.get(), contract);
             return isMaster(view, top) ? top : weakest(longSuit.get(), contract);
         }
+        // At всичко коз what takes is taken first, from the top: the jack,
+        // then the nine. It does not pass under its own jack.
         if (!masters.isEmpty()) {
             return richest(masters, contract);
         }
+        // Then a long suit is worked on with a small card, which gives up a
+        // trick it was giving anyway and makes the rest.
+        if (longSuit.isPresent()) {
+            return weakest(longSuit.get(), contract);
+        }
         return smallFromLongest(view, hand, null);
+    }
+
+    /** The suit partner led last: the one to give back when it has the lead. */
+    private static Optional<Suit> ledByPartner(BelotBotView view) {
+        Seat partner = view.seat().partner();
+        Suit led = null;
+        for (Trick trick : view.tricks()) {
+            if (!trick.isEmpty() && trick.plays().getFirst().seat() == partner) {
+                led = trick.ledSuit().orElse(led);
+            }
+        }
+        return Optional.ofNullable(led);
     }
 
     /** Into the suit partner asked for: its own top card of it if that takes, so it is out of the way, else a small one. */
@@ -215,7 +243,13 @@ final class BelotBotPlay {
         if (winning.seat().isPartnerOf(me)) {
             boolean sure = last || (isMaster(view, winning.card()) && !mayBeRuffed(view, led, me.next()));
             if (!sure) {
-                return least(view, legal);
+                // Partner led to it and the trick is not yet safe: its own
+                // card that nothing beats takes it, and the suit goes back.
+                Optional<Card> mine = last ? Optional.empty() : beating.stream()
+                        .filter(card -> card.suit() == led && isMaster(view, card)
+                                && !mayBeRuffed(view, led, me.next()))
+                        .max(Comparator.comparingInt(card -> strength(card, contract)));
+                return mine.orElseGet(() -> least(view, legal));
             }
             // Partner draws the trumps: the covered nine stays where it is.
             if (contract.trumpSuit().map(trump -> trump == led).orElse(false)) {
@@ -228,14 +262,19 @@ final class BelotBotPlay {
             return least(view, legal);
         }
         if (last) {
-            return weakest(beating, contract);
+            // A plain suit under a trump contract is trumped the next time
+            // round: its points are taken while they can be.
+            boolean plain = contract.trumpSuit().map(trump -> trump != led).orElse(false);
+            List<Card> inSuit = of(beating, led);
+            return plain && !inSuit.isEmpty() ? richest(inSuit, contract)
+                    : topOfRow(view, weakest(beating, contract));
         }
         // A card nothing left can beat takes the trick whatever comes after.
         Optional<Card> sure = beating.stream()
                 .filter(card -> isMaster(view, card) && !mayBeRuffed(view, led, me.next()))
                 .min(Comparator.comparingInt(card -> strength(card, contract)));
         if (sure.isPresent()) {
-            return sure.get();
+            return topOfRow(view, sure.get());
         }
         boolean third = trick.plays().size() == 2;
         if (third) {
@@ -324,6 +363,32 @@ final class BelotBotPlay {
         return view.unseen().stream()
                 .noneMatch(other -> other.suit() == card.suit() && strength(other, contract) > mine
                         && !withPartner.contains(other));
+    }
+
+    /**
+     * The highest of the cards it holds in a row up from this one - no card
+     * it has not seen between them. They take the same tricks, so the top
+     * one goes first: the jack before the nine, the ace before the ten.
+     */
+    private static Card topOfRow(BelotBotView view, Card card) {
+        Contract contract = view.contract();
+        List<Card> unseen = view.unseen();
+        Card top = card;
+        List<Card> higher = view.legal().stream()
+                .filter(other -> other.suit() == card.suit() && strength(other, contract) > strength(card, contract))
+                .sorted(Comparator.comparingInt(other -> strength(other, contract)))
+                .toList();
+        for (Card next : higher) {
+            int from = strength(top, contract);
+            int to = strength(next, contract);
+            boolean gap = unseen.stream().anyMatch(other -> other.suit() == card.suit()
+                    && strength(other, contract) > from && strength(other, contract) < to);
+            if (gap) {
+                break;
+            }
+            top = next;
+        }
+        return top;
     }
 
     /** A master the other side cannot trump either: a trick. */

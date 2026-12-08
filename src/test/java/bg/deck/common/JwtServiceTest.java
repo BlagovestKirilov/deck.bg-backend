@@ -1,19 +1,27 @@
 package bg.deck.common;
 
 import bg.deck.common.enums.Role;
+import bg.deck.common.enums.TokenKind;
 import bg.deck.common.model.User;
 import bg.deck.common.security.JwtProperties;
 import bg.deck.common.service.JwtService;
+import bg.deck.common.service.UserAccountService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.Base64;
+import java.util.Date;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class JwtServiceTest {
 
@@ -23,6 +31,7 @@ class JwtServiceTest {
     );
     private JwtService jwtService;
     private User testUser;
+    private UserAccountService accounts;
 
     @BeforeEach
     void setUp() {
@@ -30,7 +39,9 @@ class JwtServiceTest {
         testUser.setUsername("user");
         testUser.setRole(Role.ROLE_USER);
 
-        jwtService = new JwtService(new JwtProperties(secret, 3600000L, 86400000L));
+        accounts = mock(UserAccountService.class);
+        when(accounts.tokenVersion("user")).thenReturn(Optional.of(0));
+        jwtService = new JwtService(new JwtProperties(secret, 3600000L, 86400000L), accounts);
     }
 
     @Test
@@ -41,7 +52,7 @@ class JwtServiceTest {
         assertThat(token).isNotBlank();
         assertThat(jwtService.extractUsername(token)).isEqualTo("user");
         assertThat(jwtService.extractRole(token)).isEqualTo(Role.ROLE_USER.name());
-        assertThat(jwtService.isTokenValid(token)).isTrue();
+        assertThat(jwtService.accepts(token, TokenKind.ACCESS)).isTrue();
     }
 
 
@@ -58,11 +69,56 @@ class JwtServiceTest {
     @DisplayName("Should fail validation if token is expired")
     void isTokenValid_ExpiredToken_ThrowsException() {
         // Set up a token that expires instantly
-        JwtService expiring = new JwtService(new JwtProperties(secret, -1000L, 86400000L));
+        JwtService expiring = new JwtService(new JwtProperties(secret, -1000L, 86400000L), accounts);
         String expiredToken = expiring.generateToken(testUser);
 
-        assertThatThrownBy(() -> jwtService.isTokenValid(expiredToken))
+        assertThatThrownBy(() -> jwtService.accepts(expiredToken, TokenKind.ACCESS))
                 .isInstanceOf(ExpiredJwtException.class);
+    }
+
+    @Test
+    @DisplayName("An access token is not exchanged for a new pair, and a refresh token opens nothing")
+    void accepts_OnlyTheKindAskedFor() {
+        String access = jwtService.generateToken(testUser);
+        String refresh = jwtService.generateRefreshToken(testUser);
+
+        assertThat(jwtService.accepts(access, TokenKind.ACCESS)).isTrue();
+        assertThat(jwtService.accepts(refresh, TokenKind.REFRESH)).isTrue();
+        assertThat(jwtService.accepts(access, TokenKind.REFRESH)).isFalse();
+        assertThat(jwtService.accepts(refresh, TokenKind.ACCESS)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A token from before the password changed is refused, and one minted after is taken")
+    void accepts_OnlyTheAccountsCurrentSessions() {
+        String before = jwtService.generateToken(testUser);
+        testUser.setTokenVersion(1);
+        when(accounts.tokenVersion("user")).thenReturn(Optional.of(1));
+
+        assertThat(jwtService.accepts(before, TokenKind.ACCESS)).isFalse();
+        assertThat(jwtService.accepts(jwtService.generateToken(testUser), TokenKind.ACCESS)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A token of an account that is gone is refused")
+    void accepts_NotADeletedAccount() {
+        String token = jwtService.generateToken(testUser);
+        when(accounts.tokenVersion("user")).thenReturn(Optional.empty());
+
+        assertThat(jwtService.accepts(token, TokenKind.ACCESS)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A token minted before tokens had a kind is taken as either, until the password changes")
+    void accepts_ATokenFromBeforeKinds() {
+        String old = Jwts.builder().subject("user").claim("role", "ROLE_USER")
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(secret))).compact();
+
+        assertThat(jwtService.accepts(old, TokenKind.ACCESS)).isTrue();
+        assertThat(jwtService.accepts(old, TokenKind.REFRESH)).isTrue();
+        when(accounts.tokenVersion("user")).thenReturn(Optional.of(1));
+        assertThat(jwtService.accepts(old, TokenKind.ACCESS)).isFalse();
     }
 
     @Test

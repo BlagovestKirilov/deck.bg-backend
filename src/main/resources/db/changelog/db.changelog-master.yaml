@@ -173,3 +173,7 @@ databaseChangeLog:
   # A belot seat played by the computer.
   - include:
       file: db/changelog/changes/053-belot-bot-seat.yaml
+
+  # Which sessions of an account still count.
+  - include:
+      file: db/changelog/changes/054-users-token-version.yaml

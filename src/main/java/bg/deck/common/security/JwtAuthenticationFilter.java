@@ -1,5 +1,6 @@
 package bg.deck.common.security;
 
+import bg.deck.common.enums.TokenKind;
 import bg.deck.common.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -54,7 +55,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 String role = jwtService.extractRole(jwt);
 
-                if (jwtService.isTokenValid(jwt)) {
+                if (jwtService.accepts(jwt, TokenKind.ACCESS)) {
                     SimpleGrantedAuthority authority = new SimpleGrantedAuthority(role);
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             username, null, List.of(authority)

@@ -33,6 +33,10 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
     boolean existsByUsernameAndRole(String username, Role role);
 
+    /** The session number of this account, or nothing if there is no such account. */
+    @Query("select u.tokenVersion from User u where u.username = :username")
+    Optional<Integer> tokenVersionOf(@Param("username") String username);
+
     @Modifying
     @Query("update User u set u.lastLoginAt = :at where u.username = :username")
     int markSeen(@Param("username") String username, @Param("at") Instant at);
