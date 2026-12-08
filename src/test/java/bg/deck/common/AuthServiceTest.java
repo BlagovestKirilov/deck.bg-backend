@@ -197,8 +197,8 @@ class AuthServiceTest {
         }
 
         @Test
-        @DisplayName("An address that has an account gets the same answer, no new account, and its owner a way back in")
-        void register_EmailTaken_AnswersTheSameAndWritesToTheOwner() {
+        @DisplayName("An address that has an account gets the same answer, no new account, and no email at all")
+        void register_EmailTaken_AnswersTheSameAndMailsNobody() {
             RegisterRequest request = new RegisterRequest("newcomer", password, "test@example.com");
             testUser.setIsEmailConfirmed(true);
             when(userAccountService.existsByUsername("newcomer")).thenReturn(false);
@@ -208,9 +208,7 @@ class AuthServiceTest {
 
             assertEquals(HttpStatus.OK.getReasonPhrase(), response.status());
             verify(userAccountService, never()).save(any());
-            verify(forgotPasswordService).issueFor(testUser);
-            verify(emailService).sendForgotPasswordEmail(any());
-            verify(emailService, never()).sendConfirmationEmail(any());
+            verifyNoInteractions(emailService, forgotPasswordService, emailConfirmationService);
         }
 
         @Test
