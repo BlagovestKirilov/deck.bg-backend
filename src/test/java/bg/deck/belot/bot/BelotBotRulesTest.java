@@ -132,10 +132,12 @@ class BelotBotRulesTest {
     }
 
     @Test
-    @DisplayName("at всичко коз, works on its long suit with a small card rather than cashing its jacks")
+    @DisplayName("at всичко коз, takes its jacks first; with nothing that takes, works on its long suit with a small card")
     void worksOnALongSuit() {
-        BelotBotView view = play("JS JH 9H 9D 7D AC TC KC", Contract.ALL_TRUMPS, ME, Seat.WEST);
-        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("KC"));
+        BelotBotView jacks = play("JS JH 9H 9D 7D AC TC KC", Contract.ALL_TRUMPS, ME, Seat.WEST);
+        assertThat(BelotBotPlay.choose(jacks).rank()).isEqualTo(Rank.JACK);
+        BelotBotView none = play("9H 8H 9D 7D KC QC 8C 7S", Contract.ALL_TRUMPS, ME, Seat.WEST);
+        assertThat(BelotBotPlay.choose(none)).isEqualTo(card("8C"));
     }
 
     @Test
@@ -213,6 +215,80 @@ class BelotBotRulesTest {
         List<Card> all = new ArrayList<>(view.unseen());
         all.addAll(view.hand());
         assertThat(all).containsExactlyInAnyOrderElementsOf(Deck.full());
+    }
+
+    @Test
+    @DisplayName("partner leads to it: it takes with its ace, and gives the suit back")
+    void takesPartnersLeadAndReturnsIt() {
+        BelotBotView taking = play("AH 8H 8S 7S 9D 8D 7C 8C", Contract.NO_TRUMPS, Seat.WEST, Seat.EAST,
+                List.of(), List.of(new Play(Seat.NORTH, card("KH")), new Play(Seat.WEST, card("7H"))));
+        assertThat(BelotBotPlay.choose(taking)).isEqualTo(card("AH"));
+
+        BelotBotView leading = then(play("8H 8S 7S 9D 8D 7C 8C", Contract.NO_TRUMPS, Seat.WEST, Seat.EAST),
+                List.of(trick(Seat.NORTH, "KH 7H AH QH")));
+        assertThat(BelotBotPlay.choose(leading)).isEqualTo(card("8H"));
+    }
+
+    @Test
+    @DisplayName("last on a plain suit under a trump contract: takes with the ace, not the jack")
+    void takesAPlainSuitWithItsRichest() {
+        BelotBotView view = play("AH TH JH 8S 9D 8D 7C 8C", Contract.SPADES, Seat.WEST, Seat.SOUTH,
+                List.of(), List.of(new Play(Seat.EAST, card("QH")), new Play(Seat.NORTH, card("7H")),
+                        new Play(Seat.WEST, card("8H"))));
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("AH"));
+    }
+
+    @Test
+    @DisplayName("at без коз, works on its long suit before it cashes its aces")
+    void atNoTrumpsTheLongSuitComesFirst() {
+        BelotBotView view = play("AS AH KC QC 8C 7C 9D 7D", Contract.NO_TRUMPS, ME, Seat.WEST);
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("7C"));
+    }
+
+    @Test
+    @DisplayName("takes with the jack of trumps, not the nine beside it")
+    void takesWithTheTopOfARow() {
+        BelotBotView view = play("JH 9H 8S 7S 9D 8D 7C 8C", Contract.HEARTS, Seat.WEST, Seat.SOUTH,
+                List.of(), List.of(new Play(Seat.EAST, card("QH")), new Play(Seat.NORTH, card("7H")),
+                        new Play(Seat.WEST, card("8H"))));
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("JH"));
+    }
+
+    @Test
+    @DisplayName("leading всичко коз: it takes its jack and nine before it works on a long suit")
+    void takesItsOwnBeforeALongSuit() {
+        BelotBotView view = play("JH 9H KS QS 8S 7D 7C 8C", Contract.ALL_TRUMPS, ME, Seat.EAST);
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("JH"));
+    }
+
+    @Test
+    @DisplayName("keeps its last trump for the last trick rather than drawing with it")
+    void keepsATrumpForTheLastTrick() {
+        BelotBotView view = then(play("JH AS KS 7D 8D", Contract.HEARTS, ME, Seat.EAST),
+                List.of(trick(ME, "9H 7H 8H QH"), trick(ME, "TH KH 7C 8C"), trick(Seat.WEST, "AC 9C TC QC")));
+        assertThat(BelotBotPlay.choose(view).suit()).isNotEqualTo(Suit.HEARTS);
+    }
+
+    @Test
+    @DisplayName("in the last tricks, cards in a row go from the top: the ace before the ten")
+    void lastTricksFromTheTop() {
+        List<Trick> tricks = sixTricksWithout("AH TH", "9S 8S 7S 7H 8H 9H");
+        List<Card> hand = cards("AH TH");
+        BelotBotView view = new BelotBotView(ME, hand, hand,
+                Seat.EAST, biddingOf(Seat.EAST, List.of(BidAction.bid(Seat.NORTH, Contract.NO_TRUMPS))),
+                List.of(BidAction.bid(Seat.NORTH, Contract.NO_TRUMPS)), Contract.NO_TRUMPS, tricks, List.of());
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("AH"));
+    }
+
+    @Test
+    @DisplayName("in the last tricks, it draws the jack of trumps before the nine")
+    void lastTricksJackBeforeNine() {
+        List<Trick> tricks = sixTricksWithout("JH 9H", "9S 8S 7S 7H 8H AH");
+        List<Card> hand = cards("JH 9H");
+        BelotBotView view = new BelotBotView(ME, hand, hand,
+                Seat.EAST, biddingOf(Seat.EAST, List.of(BidAction.bid(Seat.NORTH, Contract.HEARTS))),
+                List.of(BidAction.bid(Seat.NORTH, Contract.HEARTS)), Contract.HEARTS, tricks, List.of());
+        assertThat(BelotBotPlay.choose(view)).isEqualTo(card("JH"));
     }
 
     /* ------------------------------------------------------------------
