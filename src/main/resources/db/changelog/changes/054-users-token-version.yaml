@@ -1,0 +1,27 @@
+databaseChangeLog:
+  # Which sessions of an account still count. Every token carries the number
+  # the account had when it was minted; changing or resetting the password
+  # raises the number, and every token minted before stops being accepted.
+  # Not null with a default of 0, so every account that exists keeps the
+  # sessions it has: a token minted before this column carries no number, and
+  # is read as 0. Adding a column with a default touches no existing value.
+  - changeSet:
+      id: 054-users-token-version
+      author: Blagovest Kirilov
+      comment: users.token_version, raised to end every session of an account
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: users
+            columns:
+              - column:
+                  name: token_version
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: public
+            tableName: users
+            columnName: token_version

@@ -4,8 +4,11 @@ import bg.deck.common.util.AuthenticatedUser;
 import bg.deck.common.constant.Constants;
 import bg.deck.common.constant.ExceptionConstants;
 import bg.deck.common.constant.LogConstants;
+import bg.deck.common.util.EmailMask;
 import bg.deck.common.enums.Role;
 import bg.deck.common.enums.UserDeletionStatus;
+import bg.deck.common.model.response.AuthResponse;
+import org.springframework.http.HttpStatus;
 import bg.deck.common.exception.EmailNotConfirmedException;
 import bg.deck.common.exception.InvalidCredentialsException;
 import bg.deck.common.exception.InvalidPasswordException;
@@ -40,6 +43,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserUtilService userUtilService;
     private final UserDeletionService userDeletionService;
+    private final JwtService jwtService;
     /** Every game's record, in the order the profile lists them. */
     private final List<GameRecordProvider> recordProviders;
 
@@ -91,7 +95,7 @@ public class UserService {
     }
 
     @Transactional
-    public void changePassword(ChangePasswordRequest changePasswordRequest) {
+    public AuthResponse changePassword(ChangePasswordRequest changePasswordRequest) {
         String username = AuthenticatedUser.username();
 
         log.info(LogConstants.PASSWORD_CHANGE_STARTED, username);
@@ -114,9 +118,19 @@ public class UserService {
         }
 
         user.setPassword(passwordEncoder.encode(changePasswordRequest.newPassword()));
+        // Every session from before the change ends, on every device - and
+        // this one is handed a new pair, so the player who changed it stays in.
+        userAccountService.endSessions(user);
         userAccountService.save(user);
 
         log.info(LogConstants.PASSWORD_CHANGE_SUCCESS, username);
+
+        return AuthResponse.builder()
+                .status(HttpStatus.OK.getReasonPhrase())
+                .message(LogConstants.PASSWORD_CHANGE_SUCCESS_MESSAGE)
+                .token(jwtService.generateToken(user))
+                .refreshToken(jwtService.generateRefreshToken(user))
+                .build();
     }
 
     @Transactional
@@ -142,7 +156,7 @@ public class UserService {
         log.info(LogConstants.USER_DELETION_RECORD_CREATED, username, userDeletion.getId());
 
         emailService.sendDeletionEmail(userDeletion);
-        log.info(LogConstants.USER_DELETION_EMAIL_SENT, user.getEmail());
+        log.info(LogConstants.USER_DELETION_EMAIL_SENT, EmailMask.of(user.getEmail()));
     }
 
     @Transactional

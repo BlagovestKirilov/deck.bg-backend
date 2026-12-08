@@ -50,6 +50,9 @@ public class Constants {
     public static final String LEGACY_PROFILE_GAME = "SANTASE";
     public static final String ROLE = "role";
     public static final String USERNAME = "username";
+    /** A token's claims: what it is for, and which sessions of the account it belongs to. */
+    public static final String TOKEN_KIND = "typ";
+    public static final String TOKEN_VERSION = "ver";
     public static final String BEARER = "Bearer ";
     public static final String WEB_SOCKET_ENDPOINT = "/ws-game";
     public static final String TOKEN = "token";

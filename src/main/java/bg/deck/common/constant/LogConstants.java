@@ -6,6 +6,7 @@ import lombok.experimental.UtilityClass;
 public class LogConstants {
     public static final String SUCCESSFUL_LOGIN_LOG = "Successfully logged in user: {}";
     public static final String SUCCESSFUL_LOGIN = "Successfully logged in";
+    public static final String REGISTER_EMAIL_TAKEN = "Registration as {} used an address that has an account: its owner was written to instead";
     public static final String SUCCESSFUL_REGISTER = "Successfully registered";
     public static final String SUCCESSFUL_REFRESH_TOKEN = "Successfully refreshed token";
     public static final String TRY_LOGIN_LOG = "Trying to login account with username {}";
@@ -38,14 +39,15 @@ public class LogConstants {
     public static final String EMAIL_SENT_LOG = "Email sent successfully to email {}";
     public static final String EMAIL_CONFIRMATION_ATTEMPT = "Attempting email confirmation. link={}";
     public static final String EMAIL_CONFIRMATION_TOKEN_NOT_FOUND = "Email confirmation failed: no such open link. link={}";
-    public static final String EMAIL_ALREADY_CONFIRMED = "Email already confirmed. Token={}, username={}";
-    public static final String EMAIL_CONFIRMED_SUCCESSFULLY = "Email confirmed successfully. Token={}, username={}";
+    public static final String EMAIL_ALREADY_CONFIRMED = "Email already confirmed. link={}, username={}";
+    public static final String EMAIL_CONFIRMED_SUCCESSFULLY = "Email confirmed successfully. link={}, username={}";
     public static final String EMAIL_CONFIRM_ATTEMPT = "Attempting to send email confirmation for username={}";
     public static final String EMAIL_CONFIRMATION_ALREADY_CONFIRMED = "Email sending skipped. Email already confirmed for username={}";
     public static final String EMAIL_SEND_SUCCESS = "Confirmation email queued for username={}";
     public static final String EMAIL_SEND_FAILED = "Failed to send email to email={}";
     public static final String PASSWORD_CHANGE_STARTED = "Password change attempt started for user {}";
     public static final String PASSWORD_CHANGE_SUCCESS = "Password successfully changed for user {}";
+    public static final String PASSWORD_CHANGE_SUCCESS_MESSAGE = "Password changed";
     public static final String USER_NOT_FOUND = "Password change failed: user {} not found";
     public static final String INVALID_CURRENT_PASSWORD = "Password change failed: invalid current password for user {}";
     public static final String SAME_PASSWORD = "Password change failed: new password equals old password for user {}";

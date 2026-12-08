@@ -1,6 +1,7 @@
 package bg.deck.common.controller;
 
 import bg.deck.common.model.request.ChangePasswordRequest;
+import bg.deck.common.model.response.AuthResponse;
 import bg.deck.common.model.request.ConfirmDeletionRequest;
 import bg.deck.common.model.request.UserDeletionRequest;
 import bg.deck.common.model.response.ProfileResponse;
@@ -32,9 +33,8 @@ public class UserController {
     }
 
     @PostMapping("/change-password")
-    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest changePasswordRequest) {
-        userService.changePassword(changePasswordRequest);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<AuthResponse> changePassword(@Valid @RequestBody ChangePasswordRequest changePasswordRequest) {
+        return ResponseEntity.ok(userService.changePassword(changePasswordRequest));
     }
 
     @PostMapping("/delete-user")

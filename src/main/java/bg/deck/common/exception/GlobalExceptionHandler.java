@@ -150,10 +150,18 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI());
     }
 
-    @ExceptionHandler({
-            UserAlreadyExistsException.class,
-            EmailAlreadyExistsException.class,
-    })
+    /**
+     * An account given too many wrong passwords. 429, as the proxy answers a
+     * caller who asks too often: the client says the same thing for both.
+     */
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyAttempts(TooManyAttemptsException ex, HttpServletRequest request) {
+        log.warn(ExceptionConstants.LOG_FORMAT_SECURITY, ex.getMessage(), request.getHeader(CF_CONNECTING_IP), request.getRequestURI());
+
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ExceptionConstants.TOO_MANY_ATTEMPTS_MESSAGE, request.getRequestURI());
+    }
+
+    @ExceptionHandler(UserAlreadyExistsException.class)
     public ResponseEntity<ErrorResponse> handleUserAlreadyExists(RuntimeException ex, HttpServletRequest request) {
         log.warn(ExceptionConstants.LOG_FORMAT_SECURITY, ex.getMessage(), request.getHeader(CF_CONNECTING_IP), request.getRequestURI());
 
