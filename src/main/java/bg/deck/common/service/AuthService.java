@@ -105,13 +105,13 @@ public class AuthService {
 
         // An address that already has an account gets the same answer as a
         // new one - otherwise this form tells anyone which addresses are
-        // registered here. What differs is the email: the owner of the
-        // address is sent the way back into the account they have.
+        // registered here. Nothing is mailed either: anyone can type an
+        // address, and its owner should not get mail for that. An owner
+        // who forgot the account has sign-in and "forgotten password".
         Optional<User> owner = userAccountService.findByEmail(registerRequest.email());
         if (owner.isPresent()) {
             // The same work as a real registration, so the time does not tell either.
             passwordEncoder.encode(registerRequest.password());
-            remindOfAccount(owner.get());
             log.info(LogConstants.REGISTER_EMAIL_TAKEN, registerRequest.username());
             return AuthResponse.builder()
                     .status(HttpStatus.OK.getReasonPhrase())
@@ -134,20 +134,6 @@ public class AuthService {
                 .status(HttpStatus.OK.getReasonPhrase())
                 .message(LogConstants.SUCCESSFUL_REGISTER)
                 .build();
-    }
-
-    /**
-     * Somebody registered with an address that has an account already: its
-     * owner is sent what they would have asked for themselves - a new
-     * confirmation link if the account was never confirmed, else a link to
-     * set a new password. Asking again ends the link before it.
-     */
-    private void remindOfAccount(User owner) {
-        if (Boolean.TRUE.equals(owner.getIsEmailConfirmed())) {
-            emailService.sendForgotPasswordEmail(forgotPasswordService.issueFor(owner));
-        } else {
-            emailService.sendConfirmationEmail(emailConfirmationService.issueFor(owner));
-        }
     }
 
     private String noAccountHash() {
