@@ -1,5 +1,6 @@
 package bg.deck.belot.bot;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.belot.config.BelotProperties;
 import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.engine.Card;
@@ -52,7 +53,7 @@ import static org.assertj.core.api.Assertions.fail;
 @DataJpaTest
 @EnableConfigurationProperties(BelotProperties.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({BelotService.class, ReactionService.class, BelotTableService.class, BelotMatchmakingService.class,
+@Import({OpenStartGate.class, BelotService.class, ReactionService.class, BelotTableService.class, BelotMatchmakingService.class,
         BelotDealService.class, BelotPlayService.class, BelotTurnService.class, BelotPlayerService.class,
         BelotSeedService.class, BelotStatsService.class, BelotBotMoves.class})
 @TestPropertySource(properties = {

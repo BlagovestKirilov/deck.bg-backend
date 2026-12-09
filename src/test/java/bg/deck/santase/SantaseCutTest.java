@@ -1,5 +1,6 @@
 package bg.deck.santase;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.common.exception.BadRequestException;
 import bg.deck.common.scheduler.DeadlineTimer;
 import bg.deck.common.service.AvailabilityService;
@@ -41,7 +42,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("The cut of a сантасе deal")
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({SantaseService.class, SantaseTableService.class, SantaseSeatService.class, SantaseDealService.class,
+@Import({OpenStartGate.class, SantaseService.class, SantaseTableService.class, SantaseSeatService.class, SantaseDealService.class,
         SantaseTurnTimer.class, SantaseStatsService.class})
 @TestPropertySource(properties = {
         "spring.liquibase.enabled=false",

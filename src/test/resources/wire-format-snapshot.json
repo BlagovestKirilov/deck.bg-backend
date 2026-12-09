@@ -221,7 +221,9 @@
     "northSouthScore" : 91,
     "eastWestScore" : 64,
     "hangingPoints" : 0,
-    "friendly" : true
+    "friendly" : true,
+    "starting" : false,
+    "noShow" : null
   },
   "ReactionResponse" : {
     "from" : "petko91",
@@ -380,7 +382,8 @@
     "opponentBot" : false,
     "friendly" : false,
     "awaitingCut" : false,
-    "dealNumber" : 0
+    "dealNumber" : 0,
+    "starting" : false
   },
   "HopDTO" : {
     "from" : 24,
@@ -460,7 +463,8 @@
     "opponentBot" : false,
     "friendly" : false,
     "serverSeedHash" : "abc",
-    "serverSeed" : "def"
+    "serverSeed" : "def",
+    "starting" : false
   },
   "GameStatsDTO" : {
     "wins" : 10,

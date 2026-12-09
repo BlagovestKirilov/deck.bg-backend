@@ -1,5 +1,6 @@
 package bg.deck.belot;
 
+import bg.deck.belot.engine.Card;
 import bg.deck.belot.config.BelotProperties;
 import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.enums.Contract;
@@ -169,6 +170,34 @@ class BelotTurnTest {
             assertEquals(1, deal.getPlays().size());
             assertEquals(absent, deal.getPlays().getFirst().getSeat());
             assertEquals(7, playService.handOf(table, deal, absent).size(), "the card left their hand");
+        }
+
+        @Test
+        @DisplayName("the card is the one chosen for them, when it is legal")
+        void playsTheChosenCard() {
+            contractOf(Contract.SPADES);
+            Seat absent = playService.toAct(deal);
+            Card last = playService.legalFor(table, deal, absent).getLast();
+            timeIsUp();
+
+            assertTrue(turns.actForAbsentPlayer(table, deal, (seat, legal) -> legal.getLast()));
+
+            assertEquals(last, deal.getPlays().getFirst().card());
+        }
+
+        @Test
+        @DisplayName("a choice that fails still plays a card: the table does not stop")
+        void aFailedChoiceFallsBack() {
+            contractOf(Contract.SPADES);
+            Seat absent = playService.toAct(deal);
+            Card first = playService.legalFor(table, deal, absent).getFirst();
+            timeIsUp();
+
+            assertTrue(turns.actForAbsentPlayer(table, deal, (seat, legal) -> {
+                throw new IllegalStateException("no choice");
+            }));
+
+            assertEquals(first, deal.getPlays().getFirst().card());
         }
     }
 

@@ -1,5 +1,6 @@
 package bg.deck.tabla;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.tabla.model.TablaGame;
 import bg.deck.common.model.TurnClock;
 import bg.deck.common.scheduler.DeadlineTimer;
@@ -33,7 +34,7 @@ class TablaTurnTimerTest {
     private final ExecutorService virtualThreads = Executors.newVirtualThreadPerTaskExecutor();
     private final TablaUtilService tabla = mock(TablaUtilService.class);
     private final TablaTurnTimer timers =
-            new TablaTurnTimer(new DeadlineTimer(scheduler, virtualThreads), tabla, event -> { });
+            new TablaTurnTimer(new DeadlineTimer(scheduler, virtualThreads), tabla, event -> { }, new OpenStartGate());
 
     private final UUID gameId = UUID.randomUUID();
     private final AtomicReference<Instant> deadline = new AtomicReference<>(Instant.now().minusSeconds(1));

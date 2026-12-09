@@ -1,5 +1,6 @@
 package bg.deck.santase;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.santase.model.SantaseGame;
 import bg.deck.common.model.TurnClock;
 import bg.deck.common.scheduler.DeadlineTimer;
@@ -46,7 +47,7 @@ class SantaseTurnTimerTest {
     private final SantaseDealService deals = mock(SantaseDealService.class);
     private final WebSocketUtilService screens = mock(WebSocketUtilService.class);
     private final SantaseTurnTimer timers =
-            new SantaseTurnTimer(new DeadlineTimer(scheduler, virtualThreads), games, deals, screens, event -> { });
+            new SantaseTurnTimer(new DeadlineTimer(scheduler, virtualThreads), games, deals, screens, event -> { }, new OpenStartGate());
 
     private final UUID gameId = UUID.randomUUID();
     private final AtomicReference<Instant> deadline = new AtomicReference<>();

@@ -1,5 +1,6 @@
 package bg.deck.santase.service;
 
+import bg.deck.common.scheduler.StartGate;
 import bg.deck.common.enums.Reaction;
 import bg.deck.common.service.ReactionService;
 import bg.deck.common.constant.LogConstants;
@@ -56,6 +57,7 @@ public class SantaseService {
     private final AvailabilityService availabilityService;
     private final ReactionService reactionService;
     private final ApplicationEventPublisher events;
+    private final StartGate startGate;
 
     private final Queue<String> matchQueue = new ConcurrentLinkedQueue<>();
     /** When each player in the queue joined it - what a ranked game against the computer is offered after. */
@@ -133,7 +135,7 @@ public class SantaseService {
 
             webSocketService.notifyGameSearch(List.of(firstPlayer.getUsername(), secondPlayer.getUsername()),
                     SearchGameResponse.started(newGame.getId()));
-            santaseTurnTimer.update(newGame);
+            santaseTurnTimer.start(newGame);
         }
     }
 
@@ -159,7 +161,7 @@ public class SantaseService {
 
         webSocketService.notifyGameSearch(List.of(challenger, challenged), SANTASE,
                 SearchGameResponse.started(newGame.getId()));
-        santaseTurnTimer.update(newGame);
+        santaseTurnTimer.start(newGame);
         return newGame.getId();
     }
 
@@ -192,6 +194,15 @@ public class SantaseService {
         return Optional.ofNullable(since).map(start -> Duration.between(start, Instant.now()));
     }
 
+    /**
+     * This player's screen is connected and has shown who they are playing:
+     * the game starts once both have said so.
+     */
+    public void ready(String username) {
+        santaseTableService.findActiveGame(username)
+                .ifPresent(game -> startGate.ready(game.getId(), username));
+    }
+
     /** The player cutting cuts the deck. */
     @Transactional
     public void cut(int at) {
@@ -206,6 +217,9 @@ public class SantaseService {
      */
     @Transactional
     public void cutFor(SantaseGame game, SantaseSeat player, int at) {
+        if (startGate.isHeld(game.getId())) {
+            throw new BadRequestException(ExceptionConstants.GAME_NOT_STARTED);
+        }
         SantaseGameState state = game.getState();
         if (!state.isAwaitingCut()) {
             throw new BadRequestException(ExceptionConstants.DECK_ALREADY_CUT);
@@ -503,6 +517,10 @@ public class SantaseService {
         String username = AuthenticatedUser.username();
         SantaseGame game = santaseDealService.findGameByUsername(username);
         SantaseSeat player = game.getPlayerByUsername(username);
+        // No clock runs while the game waits for its players: nothing to miss.
+        if (startGate.isHeld(game.getId())) {
+            return;
+        }
 
         // A report sent before the clock ran out still counts. It looks like a
         // way to buy thinking time, and it is — but only three times: the count

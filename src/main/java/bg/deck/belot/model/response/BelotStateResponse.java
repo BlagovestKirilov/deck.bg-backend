@@ -72,7 +72,18 @@ public record BelotStateResponse(
         int eastWestScore,
         int hangingPoints,
         /** A private table of friends: it moves no rating. */
-        boolean friendly
+        boolean friendly,
+        /**
+         * The table waits for everyone at it: their screens show who sits
+         * where, and no clock runs until it starts.
+         */
+        boolean starting,
+        /**
+         * Who did not come to the table in time, which is why the game ended
+         * before it began: those who came win, those who did not are given
+         * nothing. Absent when everyone came.
+         */
+        List<String> noShow
 ) {
 
     public BelotStateResponse {

@@ -230,7 +230,7 @@ class WireFormatSnapshotTest {
                                 new BelotPlayedCard(Seat.SOUTH, new Card(Suit.HEARTS, Rank.KING))),
                         Seat.EAST),
                 12,
-                91, 64, 0, true));
+                91, 64, 0, true, false, null));
 
         out.put("ReactionResponse", new ReactionResponse("petko91", Reaction.RED_CARD));
         ChallengeView challenge = new ChallengeView(ID, "petko91", "gosho", "SANTASE",

@@ -80,6 +80,29 @@ public class TablaStatsService {
         }
     }
 
+    /**
+     * A game the loser never came to: the winner is given the win, rated
+     * against the rating of whoever did not come, and the one who did not
+     * come is given nothing - no loss, no change. Nothing for a friendly game
+     * or one against the computer.
+     */
+    @Transactional
+    public void recordNoShow(TablaGame game) {
+        TablaSeat winner = game.getWinner();
+        TablaSeat absent = game.getOpponent(winner);
+        if (game.isFriendly() || winner.isBot() || absent.isBot()) {
+            return;
+        }
+        TablaPlayerStats won = recordOf(winner);
+        if (won == null) {
+            return;
+        }
+        TablaPlayerStats theirs = recordOf(absent);
+        int theirRating = theirs == null ? TablaPlayerStats.STARTING_RATING : theirs.getRating();
+        Elo.settleAgainst(won, theirRating, true);
+        tablaPlayerStatsRepository.save(won);
+    }
+
     /** Forgets a deleted account's record. */
     @Transactional
     public boolean forget(String username) {

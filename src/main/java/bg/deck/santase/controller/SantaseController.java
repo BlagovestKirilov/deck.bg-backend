@@ -32,6 +32,30 @@ public class SantaseController {
     }
 
     /**
+     * Stops this player's search: they leave the queue at once. A game that
+     * was found a moment before is not undone - it is announced as usual.
+     *
+     * <p>Asked for by the screen's own button rather than left to the socket
+     * closing: that is answered by username, late, and could take a search
+     * started again in the meantime off the queue with it.
+     */
+    @PostMapping("/cancel-search")
+    public ResponseEntity<Void> cancelSearch() {
+        santaseService.cancelSearchGame(AuthenticatedUser.username());
+        return ResponseEntity.accepted().build();
+    }
+
+    /**
+     * The screen is connected and has shown who is playing whom: a new game
+     * starts once both players have said so.
+     */
+    @PostMapping("/ready")
+    public ResponseEntity<Void> ready() {
+        santaseService.ready(AuthenticatedUser.username());
+        return ResponseEntity.accepted().build();
+    }
+
+    /**
      * A game against the computer: practice, which counts for nothing, or -
      * {@code ranked=true}, for a player who has searched for a while and
      * nobody came - one that counts for the rank. The game is announced on the

@@ -37,6 +37,11 @@ public class SantaseTableService {
                 .orElseThrow(() -> new NoActiveGameFoundException(username));
     }
 
+    /** This player's game in progress, if they have one. */
+    public Optional<SantaseGame> findActiveGame(String username) {
+        return santaseGameRepository.findActiveGamesByUsername(username).stream().findFirst();
+    }
+
     /** The game with this id, if it is still there. */
     public Optional<SantaseGame> findGameById(UUID gameId) {
         return santaseGameRepository.findById(gameId);

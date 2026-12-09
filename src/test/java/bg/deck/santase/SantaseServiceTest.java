@@ -168,6 +168,22 @@ class SantaseServiceTest {
             verify(santaseDealService).startGame(any(), any());
             verify(webSocketService).notifyGameSearch(anyList(), any(SearchGameResponse.class));
         }
+
+        @Test
+        @DisplayName("a stopped search leaves the queue: the next player waits instead of being matched")
+        void cancelSearch_LeavesTheQueue() {
+            signIn(p1Name);
+            when(santaseTableService.checkIfUserExistsAndIsAvailable(p1Name)).thenReturn(true);
+            santaseService.searchGame();
+
+            santaseService.cancelSearchGame(p1Name);
+
+            assertThat(santaseService.searchingFor(p1Name)).isEmpty();
+            signIn(p2Name);
+            when(santaseTableService.checkIfUserExistsAndIsAvailable(p2Name)).thenReturn(true);
+            santaseService.searchGame();
+            verify(santaseDealService, never()).startGame(any(), any());
+        }
     }
 
 
