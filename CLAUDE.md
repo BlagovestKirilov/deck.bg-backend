@@ -42,7 +42,10 @@ all four.
   plays out the last four tricks over the ways the unseen cards may lie, and
   `BelotBotView` is all it sees — its own hand, the bidding, the tricks, and
   what was announced as the table heard it (`BelotBotSaid`: the kind, never
-  the cards); a
+  the cards); `BelotBotStandIn` is the same eyes and choice of card as
+  static calls, so a person whose time ran out has their card played as the
+  computer would play it (`BelotService.actOn`) without the service
+  depending on the computer's beans — their bid is still a pass; a
   seat's `bot` column marks it, and a table with one is friendly).
 - `bg.deck.common`: `controller`, `service`, `scheduler`, `repository`,
   `model`, `security`, `config`, `constant`, `enums`, `exception`, `util` —

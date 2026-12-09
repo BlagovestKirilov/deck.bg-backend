@@ -2,6 +2,7 @@ package bg.deck.belot.service;
 
 import bg.deck.common.enums.Reaction;
 import bg.deck.common.service.ReactionService;
+import bg.deck.belot.bot.BelotBotStandIn;
 import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.engine.Bidding;
 import bg.deck.belot.engine.Card;
@@ -443,7 +444,10 @@ public class BelotService {
         // Read before acting: acting moves the turn on.
         Optional<Seat> absent = belotTurnService.toAct(deal);
         boolean cutting = deal.isAwaitingCut();
-        if (!belotTurnService.actForAbsentPlayer(table, deal)) {
+        // The card is the computer's choice from that seat, not the first
+        // legal one: a partner should not lose a trick to a slow turn.
+        if (!belotTurnService.actForAbsentPlayer(table, deal, (seat, legal) -> BelotBotStandIn.cardFor(
+                deal, seat, belotPlayService.handOf(table, deal, seat), legal, declarationsSaid(table, deal)))) {
             return false;
         }
 

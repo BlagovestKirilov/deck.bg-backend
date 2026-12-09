@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -112,6 +113,16 @@ public class BelotTurnService {
      * overlapping during a deploy make ordinary rather than exceptional.
      */
     public boolean actForAbsentPlayer(BelotGame game, BelotDeal deal) {
+        return actForAbsentPlayer(game, deal, (seat, legal) -> legal.getFirst());
+    }
+
+    /**
+     * As above, with the card chosen by {@code choose} from the seat's legal
+     * ones - the computer's choice, when the table plays a person's turn.
+     * A choice that fails, or names a card that is not legal, falls back to
+     * the first legal one: the table must not stop on a turn it took over.
+     */
+    public boolean actForAbsentPlayer(BelotGame game, BelotDeal deal, BiFunction<Seat, List<Card>, Card> choose) {
         Optional<Seat> seat = toAct(deal);
         if (seat.isEmpty() || !hasRunOut(deal, Instant.now())) {
             return false;
@@ -139,9 +150,18 @@ public class BelotTurnService {
         if (legal.isEmpty()) {
             return false;
         }
-        belotPlayService.play(game, deal, absent, legal.getFirst());
-        log.info("Belot: {} ran out of time at table {}, played {} for them",
-                absent, game.getId(), legal.getFirst());
+        Card card = legal.getFirst();
+        try {
+            Card chosen = choose.apply(absent, legal);
+            if (chosen != null && legal.contains(chosen)) {
+                card = chosen;
+            }
+        } catch (RuntimeException e) {
+            log.warn("Belot: choosing a card for {} at table {} failed, playing the first legal one",
+                    absent, game.getId(), e);
+        }
+        belotPlayService.play(game, deal, absent, card);
+        log.info("Belot: {} ran out of time at table {}, played {} for them", absent, game.getId(), card);
         return true;
     }
 }

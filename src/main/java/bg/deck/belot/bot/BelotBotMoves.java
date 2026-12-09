@@ -1,12 +1,9 @@
 package bg.deck.belot.bot;
 
-import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.engine.Card;
 import bg.deck.belot.enums.BelotDealStatus;
 import bg.deck.belot.enums.BelotGameStatus;
-import bg.deck.belot.enums.DeclarationKind;
 import bg.deck.belot.enums.Seat;
-import bg.deck.belot.model.BelotBid;
 import bg.deck.belot.model.BelotDeal;
 import bg.deck.belot.model.BelotGame;
 import bg.deck.belot.service.BelotDealService;
@@ -21,8 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.UUID;
@@ -124,22 +121,8 @@ public class BelotBotMoves {
                 ? belotDealService.visibleHand(table, deal, seat)
                 : belotPlayService.handOf(table, deal, seat);
         List<Card> legal = bidding ? List.of() : belotPlayService.legalFor(table, deal, seat);
-        List<BidAction> bids = deal.getBids().stream().map(BelotBid::action).toList();
-        return new BelotBotView(seat, hand, legal, deal.getDealerSeat(), deal.bidding(), bids,
-                deal.getContract(), deal.tricks(), bidding ? List.of() : heard(table, deal));
-    }
-
-    /**
-     * What the table has heard announced, as the table hears it: who, and
-     * what kind - not which cards. Only a belote names its suit, by the king
-     * or queen it is said with.
-     */
-    private List<BelotBotSaid> heard(BelotGame table, BelotDeal deal) {
-        List<BelotBotSaid> heard = new ArrayList<>();
-        belotService.declarationsSaid(table, deal).forEach((who, said) -> said.forEach(declaration ->
-                heard.add(new BelotBotSaid(who, declaration.kind(),
-                        declaration.kind() == DeclarationKind.BELOTE ? declaration.suit() : null))));
-        return heard;
+        return BelotBotStandIn.view(deal, seat, hand, legal,
+                bidding ? Map.of() : belotService.declarationsSaid(table, deal));
     }
 
     /** The deal in progress at this table, when the seat now to act there is a computer's. */
