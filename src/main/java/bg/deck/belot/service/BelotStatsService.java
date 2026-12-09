@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What belot remembers about a player: the only place
@@ -117,6 +118,42 @@ public class BelotStatsService {
         }
 
         log.info("Belot: table {} is over, {} won", game.getId(), winner);
+    }
+
+    /**
+     * A table someone never came to: each player of the pair that was all
+     * there is given the win, rated pair against pair as any game is. Whoever
+     * did not come, and their partner, are given nothing - no loss, no
+     * change. Nothing for a friendly table, or one closed without a winner.
+     */
+    @Transactional
+    public void recordNoShow(BelotGame game, Set<String> absent) {
+        Team winner = game.getWinnerTeam();
+        if (winner == null || game.isFriendly()) {
+            return;
+        }
+        Map<Seat, BelotPlayerStats> before = new EnumMap<>(Seat.class);
+        for (BelotSeat seat : game.getSeats()) {
+            if (Constants.DELETED_PLAYER.equals(seat.getUsername())) {
+                continue;
+            }
+            before.put(seat.getSeat(), belotPlayerStatsRepository.findByUsername(seat.getUsername())
+                    .orElseGet(() -> new BelotPlayerStats(seat.getUsername())));
+        }
+        double winners = ratingOf(before, winner);
+        double losers = ratingOf(before, winner.opponent());
+
+        for (BelotSeat seat : game.getSeats()) {
+            BelotPlayerStats stats = before.get(seat.getSeat());
+            if (stats == null || seat.team() != winner || absent.contains(seat.getUsername())) {
+                continue;
+            }
+            int delta = TeamElo.delta(winners, losers, true, RankLadder.kFactor(stats.getGames()));
+            stats.record(true, delta);
+            belotPlayerStatsRepository.save(stats);
+            log.info("Belot: {} won table {} that {} did not come to - rating {} (+{})",
+                    stats.getUsername(), game.getId(), absent, stats.getRating(), delta);
+        }
     }
 
     /** A pair as one number: the two of them, evenly. */

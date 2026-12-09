@@ -1,5 +1,6 @@
 package bg.deck.tabla.service;
 
+import bg.deck.common.scheduler.StartGate;
 import bg.deck.common.enums.Reaction;
 import bg.deck.common.service.ReactionService;
 import bg.deck.common.constant.LogConstants;
@@ -60,6 +61,7 @@ public class TablaService {
     private final WebSocketService webSocketService;
     private final AvailabilityService availabilityService;
     private final ReactionService reactionService;
+    private final StartGate startGate;
 
     private final Queue<String> matchQueue = new ConcurrentLinkedQueue<>();
     /** When each player in the queue joined it - what a ranked game against the computer is offered after. */
@@ -118,7 +120,7 @@ public class TablaService {
 
         webSocketService.notifyGameSearch(List.of(waiting, username), TABLA,
                 SearchGameResponse.started(game.getId()));
-        tablaTurnTimer.update(game);
+        tablaTurnTimer.start(game);
     }
 
     /**
@@ -143,7 +145,7 @@ public class TablaService {
 
         webSocketService.notifyGameSearch(List.of(challenger, challenged), TABLA,
                 SearchGameResponse.started(game.getId()));
-        tablaTurnTimer.update(game);
+        tablaTurnTimer.start(game);
         return game.getId();
     }
 
@@ -179,6 +181,15 @@ public class TablaService {
        ------------------------------------------------------------------ */
 
     /**
+     * This player's screen is connected and has shown who they are playing:
+     * the game starts once both have said so.
+     */
+    public void ready(String username) {
+        tablaUtilService.findActive(username)
+                .ifPresent(game -> startGate.ready(game.getId(), username));
+    }
+
+    /**
      * This player's die of the opening roll. Either player may throw, in any
      * order; the second die settles it (see TablaUtilService#settleOpening).
      */
@@ -196,6 +207,9 @@ public class TablaService {
      */
     @Transactional
     public void openingThrowFor(TablaGame game, TablaSeat player) {
+        if (startGate.isHeld(game.getId())) {
+            throw new BadRequestException(ExceptionConstants.GAME_NOT_STARTED);
+        }
         if (!tablaUtilService.isOpening(game)) {
             throw TablaException.openingOver();
         }
@@ -392,6 +406,11 @@ public class TablaService {
         // spent" and forfeits, so a report racing the end of a turn must not
         // be refused.
         TablaSeat player = game.getPlayerByUsername(username);
+        // No clock runs while the game waits for its players: nothing to
+        // miss. Answered as an accepted report, never a refusal.
+        if (startGate.isHeld(game.getId())) {
+            return;
+        }
 
         int count = (player.getInactivityCount() == null ? 0 : player.getInactivityCount()) + 1;
         player.setInactivityCount(count);

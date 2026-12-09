@@ -1,5 +1,6 @@
 package bg.deck.tabla;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.tabla.model.TablaGame;
 import bg.deck.tabla.model.TablaSeat;
 import bg.deck.tabla.model.TablaGameState;
@@ -320,7 +321,7 @@ class TablaOpeningTest {
     }
 
     private TablaUtilService service(TablaDiceService dice) {
-        return new TablaUtilService(tablaGameRepository, mock(WebSocketService.class), mock(TablaStatsService.class), dice, event -> { });
+        return new TablaUtilService(tablaGameRepository, mock(WebSocketService.class), mock(TablaStatsService.class), dice, event -> { }, new OpenStartGate());
     }
 
     /** A seed whose first opening throw is — or is not — a tie, for this game id. */

@@ -1,5 +1,7 @@
 package bg.deck.belot.service;
 
+import bg.deck.belot.model.event.BelotNoShow;
+import bg.deck.belot.model.event.BelotTableReady;
 import bg.deck.belot.model.event.BelotTurnClock;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -68,6 +70,18 @@ public class BelotTurnTimer {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onClockSet(BelotTurnClock clock) {
         set(clock);
+    }
+
+    /** Everyone is at a new table: it starts, and its clock is set by telling it. */
+    @EventListener
+    public void onTableReady(BelotTableReady ready) {
+        belotService.start(ready.tableId());
+    }
+
+    /** Someone did not come to a new table: it ends before it begins. */
+    @EventListener
+    public void onNoShow(BelotNoShow noShow) {
+        belotService.finishByNoShow(noShow.tableId(), noShow.absent());
     }
 
     /** Every live table, again, after a restart: the timers did not survive it. */

@@ -1,5 +1,6 @@
 package bg.deck.tabla;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.common.service.AvailabilityService;
 import bg.deck.common.scheduler.DeadlineTimer;
 import bg.deck.common.service.ReactionService;
@@ -47,7 +48,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("A табла game against the computer")
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TablaService.class, TablaUtilService.class, TablaDiceService.class, TablaSeatService.class,
+@Import({OpenStartGate.class, TablaService.class, TablaUtilService.class, TablaDiceService.class, TablaSeatService.class,
         TablaTurnTimer.class, TablaStatsService.class, TablaBotMoves.class, TablaBotGames.class})
 @TestPropertySource(properties = {
         "spring.liquibase.enabled=false",

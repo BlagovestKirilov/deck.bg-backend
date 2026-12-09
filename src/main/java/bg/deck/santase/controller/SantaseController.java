@@ -46,6 +46,16 @@ public class SantaseController {
     }
 
     /**
+     * The screen is connected and has shown who is playing whom: a new game
+     * starts once both players have said so.
+     */
+    @PostMapping("/ready")
+    public ResponseEntity<Void> ready() {
+        santaseService.ready(AuthenticatedUser.username());
+        return ResponseEntity.accepted().build();
+    }
+
+    /**
      * A game against the computer: practice, which counts for nothing, or -
      * {@code ranked=true}, for a player who has searched for a while and
      * nobody came - one that counts for the rank. The game is announced on the

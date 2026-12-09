@@ -2,6 +2,7 @@ package bg.deck.belot.service;
 
 import bg.deck.belot.enums.Seat;
 import bg.deck.belot.enums.BelotForfeit;
+import bg.deck.belot.enums.Team;
 import bg.deck.belot.model.BelotGame;
 import bg.deck.belot.enums.BelotGameStatus;
 import bg.deck.belot.model.BelotMatchmaking;
@@ -311,6 +312,23 @@ public class BelotTableService {
         log.info("Belot: {} {} table {}, so it goes to {} ({}-{})",
                 seat.getUsername(), how == BelotForfeit.INACTIVITY ? "ran out of time three times at" : "conceded",
                 game.getId(), game.getWinnerTeam(), game.getNorthSouthScore(), game.getEastWestScore());
+    }
+
+    /**
+     * The table ends before it began: someone did not come. {@code winner}
+     * is the pair that was all there, or null when both pairs were short -
+     * then nobody won.
+     */
+    @Transactional
+    public void noShow(BelotGame game, Team winner, String absent) {
+        game.setWinnerTeam(winner);
+        game.setStatus(BelotGameStatus.FINISHED);
+        game.setForfeit(BelotForfeit.NO_SHOW);
+        game.setForfeitedBy(absent);
+        belotGameRepository.save(game);
+        events.publishEvent(playersOf(game));
+
+        log.info("Belot: {} did not come to table {}, so it goes to {}", absent, game.getId(), winner);
     }
 
     /**

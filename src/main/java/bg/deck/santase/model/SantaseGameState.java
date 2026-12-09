@@ -122,6 +122,17 @@ public class SantaseGameState extends BaseEntity implements TurnClock {
     }
 
     /**
+     * The game has just started, everyone being at the table: the cutter's
+     * time for the first cut is counted from now, not from when the game was
+     * made.
+     */
+    public void restartCutClock() {
+        if (isAwaitingCut()) {
+            this.nextMoveTime = Instant.now().plusSeconds(CUT_SECONDS);
+        }
+    }
+
+    /**
      * The deck is cut here. The leader's turn starts once the deal has been
      * played out on the screens.
      */

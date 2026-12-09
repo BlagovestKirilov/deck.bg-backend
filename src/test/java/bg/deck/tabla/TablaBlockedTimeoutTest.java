@@ -1,5 +1,6 @@
 package bg.deck.tabla;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.tabla.model.TablaGame;
 import bg.deck.tabla.model.TablaSeat;
 import bg.deck.tabla.model.TablaGameState;
@@ -50,7 +51,7 @@ class TablaBlockedTimeoutTest {
                 tablaGameRepository,
                 mock(WebSocketService.class),
                 mock(TablaStatsService.class),
-                mock(TablaDiceService.class), event -> { });
+                mock(TablaDiceService.class), event -> { }, new OpenStartGate());
 
         // A player's name comes from the account behind the seat.
         white = seat("petko91");

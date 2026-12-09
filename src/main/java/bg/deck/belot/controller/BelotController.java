@@ -94,6 +94,16 @@ public class BelotController {
     }
 
     /**
+     * The screen is connected and has shown who sits where: a new table
+     * starts once everyone at it has said so.
+     */
+    @PostMapping("/ready")
+    public ResponseEntity<Void> ready() {
+        belotService.ready(AuthenticatedUser.username());
+        return ResponseEntity.accepted().build();
+    }
+
+    /**
      * This player's clock has reached nought — act for whoever is out of time.
      *
      * <p>Only a nudge: the server checks its own deadline, and does nothing

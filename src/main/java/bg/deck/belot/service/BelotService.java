@@ -1,5 +1,8 @@
 package bg.deck.belot.service;
 
+import bg.deck.belot.model.event.BelotNoShow;
+import bg.deck.belot.model.event.BelotTableReady;
+import bg.deck.common.scheduler.StartGate;
 import bg.deck.common.enums.Reaction;
 import bg.deck.common.service.ReactionService;
 import bg.deck.belot.bot.BelotBotStandIn;
@@ -93,6 +96,7 @@ public class BelotService {
     private final AvailabilityService availabilityService;
     private final ReactionService reactionService;
     private final WebSocketService webSocketService;
+    private final StartGate startGate;
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -109,6 +113,7 @@ public class BelotService {
         BelotGame table = belotTableService.join(username);
         if (table.isFull() && belotDealService.current(table).isEmpty()) {
             dealNext(table, Duration.ZERO);
+            holdStart(table);
         }
 
         tellEveryone(table);
@@ -129,6 +134,7 @@ public class BelotService {
         });
         BelotGame table = belotTableService.openFriendly(players);
         dealNext(table, Duration.ZERO);
+        holdStart(table);
         tellEveryone(table);
         return table.getId();
     }
@@ -152,6 +158,7 @@ public class BelotService {
                 : belotTableService.openWithComputers(username, names);
         if (belotDealService.current(table).isEmpty()) {
             dealNext(table, Duration.ZERO);
+            holdStart(table);
         }
         tellEveryone(table);
     }
@@ -239,6 +246,9 @@ public class BelotService {
     /** A seat cuts the deck: the player's request, or the computer's. */
     @Transactional
     public void cutFor(BelotGame table, BelotDeal deal, Seat seat, int at) {
+        if (startGate.isHeld(table.getId())) {
+            throw new IllegalMoveException("Table " + table.getId() + " has not started yet");
+        }
         if (!deal.isAwaitingCut()) {
             throw new IllegalMoveException("Nothing to cut at table " + table.getId());
         }
@@ -254,6 +264,46 @@ public class BelotService {
      * Deals the next hand and holds it for the cut, whose clock starts once
      * {@code pause} is over — the count of the hand before, if there was one.
      */
+    /**
+     * A new table waits for the people at it - the computers are not waited
+     * for - and starts once they are all there. One who has not come by
+     * then loses it for their pair: {@link #finishByNoShow}.
+     */
+    private void holdStart(BelotGame table) {
+        UUID tableId = table.getId();
+        List<String> people = table.getSeats().stream()
+                .filter(seat -> !seat.isBot())
+                .map(BelotSeat::getUsername)
+                .toList();
+        startGate.hold(tableId, people,
+                () -> eventPublisher.publishEvent(new BelotTableReady(tableId)),
+                absent -> eventPublisher.publishEvent(new BelotNoShow(tableId, absent)));
+    }
+
+    /**
+     * This player's screen is connected and has shown who sits where: the
+     * table starts once everyone at it has said so.
+     */
+    public void ready(String username) {
+        belotTableService.tableOf(username)
+                .ifPresent(table -> startGate.ready(table.getId(), username));
+    }
+
+    /**
+     * Everyone is at the new table: the first cut's clock starts now, and
+     * all four are told the game is under way. Called from another bean, for
+     * its transaction - {@link BelotTurnTimer} does.
+     */
+    @Transactional
+    public void start(UUID tableId) {
+        belotTableService.find(tableId).ifPresent(table -> {
+            belotDealService.current(table)
+                    .filter(BelotDeal::isAwaitingCut)
+                    .ifPresent(deal -> belotDealService.awaitCut(deal, Instant.now()));
+            tellEveryone(table);
+        });
+    }
+
     private void dealNext(BelotGame table, Duration pause) {
         BelotDeal next = belotDealService.dealNext(table);
         belotDealService.awaitCut(next, Instant.now().plus(pause));
@@ -343,6 +393,34 @@ public class BelotService {
         BelotGame table = seated.get();
         BelotSeat seat = seatFor(table, username);
         forfeit(table, seat, BelotForfeit.SURRENDER);
+    }
+
+    /**
+     * Someone did not come to a new table in time: it ends before its first
+     * cut. A pair missing a player loses to the pair that is all there; the
+     * players of the winning pair are given the win, and nobody else is
+     * given anything ({@link BelotStatsService#recordNoShow}). With someone
+     * missing from both pairs the table is closed without a result.
+     */
+    @Transactional
+    public void finishByNoShow(UUID tableId, Set<String> absent) {
+        belotTableService.find(tableId)
+                .filter(table -> table.getStatus() != BelotGameStatus.FINISHED)
+                .ifPresent(table -> {
+                    belotDealService.current(table)
+                            .filter(deal -> deal.getStatus() == BelotDealStatus.BIDDING
+                                    || deal.getStatus() == BelotDealStatus.PLAYING)
+                            .ifPresent(belotDealService::abandon);
+                    List<BelotSeat> missing = table.getSeats().stream()
+                            .filter(seat -> !seat.isBot() && absent.contains(seat.getUsername()))
+                            .toList();
+                    Set<Team> shortPairs = missing.stream().map(BelotSeat::team).collect(Collectors.toSet());
+                    Team winner = shortPairs.size() == 1 ? shortPairs.iterator().next().opponent() : null;
+                    belotTableService.noShow(table, winner,
+                            missing.isEmpty() ? null : missing.getFirst().getUsername());
+                    belotStatsService.recordNoShow(table, absent);
+                    tellEveryone(table);
+                });
     }
 
     /**
@@ -441,6 +519,10 @@ public class BelotService {
 
     private boolean actOn(BelotDeal deal) {
         BelotGame table = deal.getGame();
+        // No clock runs while the table waits for its players: nobody is late.
+        if (startGate.isHeld(table.getId())) {
+            return false;
+        }
         // Read before acting: acting moves the turn on.
         Optional<Seat> absent = belotTurnService.toAct(deal);
         boolean cutting = deal.isAwaitingCut();
@@ -485,6 +567,11 @@ public class BelotService {
         // A computer has no screen: it hears of the turn by the clock below.
         table.getSeats().stream().filter(seat -> !seat.isBot())
                 .forEach(seat -> tell(table, seat.getUsername()));
+        // Held at the start: no clock, so no timer and no computer moves.
+        if (startGate.isHeld(table.getId())) {
+            eventPublisher.publishEvent(new BelotTurnClock(table.getId(), null, null));
+            return;
+        }
         eventPublisher.publishEvent(belotDealService.current(table)
                 .map(this::clockFor)
                 .orElseGet(() -> new BelotTurnClock(table.getId(), null, null)));
@@ -551,7 +638,15 @@ public class BelotService {
                 table.getNorthSouthScore(),
                 table.getEastWestScore(),
                 table.getHangingPoints(),
-                table.isFriendly());
+                table.isFriendly(),
+                startGate.isHeld(table.getId()),
+                noShowAt(table));
+    }
+
+    /** Who did not come to this table, or null when everyone did. */
+    private List<String> noShowAt(BelotGame table) {
+        Set<String> absent = startGate.absentFrom(table.getId());
+        return absent.isEmpty() ? null : List.copyOf(absent);
     }
 
     /**
@@ -655,6 +750,10 @@ public class BelotService {
         Optional<Seat> toAct = belotTurnService.toAct(deal);
         if (toAct.isEmpty()) {
             return null;
+        }
+        // While the table waits for its players no clock runs, so none is sent.
+        if (startGate.isHeld(deal.getGame().getId())) {
+            return new BelotTurnView(toAct.get(), null, null);
         }
         return new BelotTurnView(toAct.get(), deal.getTurnStartedAt(), belotTurnService.deadline(deal).orElse(null));
     }

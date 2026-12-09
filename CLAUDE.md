@@ -51,7 +51,8 @@ all four.
   `model`, `security`, `config`, `constant`, `enums`, `exception`, `util` —
   accounts, auth, email, availability, the websocket transport, and what the
   games share as code, never as a table: the timing every turn clock uses
-  (`DeadlineTimer`, `TurnClock`), the rating (`Elo`, `RankLadder`,
+  (`DeadlineTimer`, `TurnClock`), the hold on a new game until its players
+  are at the table (`StartGate`, in memory), the rating (`Elo`, `RankLadder`,
   `BasePlayerStats`), the profile's question to each game
   (`GameRecordProvider`), the admin page's (`GameAdminView`) and the friends
   list's (`PlayingProvider` — is this player at a table — and
@@ -315,7 +316,10 @@ add a contribution term — the reason is written out in `TeamElo` and in
 letting the time run out three times in a game
 (`BelotService.MISSED_TURNS_TO_FORFEIT`): whoever gave the game away loses
 twice the rating, and it is still one loss on their record, while their
-partner is given the win — `BelotStatsService.record`.
+partner is given the win — `BelotStatsService.record`. A table someone
+never came to (`BelotForfeit.NO_SHOW`, from `StartGate`) is not a forfeit:
+the pair that was all there is given the win, and whoever did not come and
+their partner are given nothing — `BelotStatsService.recordNoShow`.
 
 What is shared, deliberately: `JwtAuthenticationFilter`, `SecurityConfig`, the
 STOMP transport, `WebSocketService`, the scheduler and its ShedLock,

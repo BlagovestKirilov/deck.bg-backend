@@ -1,5 +1,6 @@
 package bg.deck.belot;
 
+import bg.deck.common.scheduler.OpenStartGate;
 import bg.deck.common.service.ReactionService;
 import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.enums.Contract;
@@ -91,7 +92,7 @@ class BelotViewTest {
 
     private final BelotService belot =
             new BelotService(tables, dealService, playService, turnService, players, statsService,
-                    availability, new ReactionService(sockets), sockets, event -> { });
+                    availability, new ReactionService(sockets), sockets, new OpenStartGate(), event -> { });
 
     private BelotGame table;
     private BelotDeal deal;

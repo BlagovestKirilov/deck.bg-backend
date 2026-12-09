@@ -1,5 +1,6 @@
 package bg.deck.tabla.service;
 
+import bg.deck.common.scheduler.StartGate;
 import bg.deck.common.exception.NoActiveGameFoundException;
 import bg.deck.common.model.response.SearchGameResponse;
 import bg.deck.tabla.model.TablaGame;
@@ -31,6 +32,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import bg.deck.common.service.WebSocketService;
@@ -51,6 +53,7 @@ public class TablaUtilService {
     private final TablaStatsService tablaStatsService;
     private final TablaDiceService diceService;
     private final ApplicationEventPublisher events;
+    private final StartGate startGate;
 
     /* ------------------------------------------------------------------
        Lifecycle
@@ -307,6 +310,29 @@ public class TablaUtilService {
                 .toList();
     }
 
+    /** This player's game in progress, if they have one. */
+    public Optional<TablaGame> findActive(String username) {
+        return tablaGameRepository.findActiveGamesByUsername(username).stream().findFirst();
+    }
+
+    /**
+     * Everyone is at the table: the opening throw's time is counted from
+     * now, and both screens are told the game is under way.
+     */
+    @Transactional
+    public TablaGame startClock(UUID gameId) {
+        TablaGame game = tablaGameRepository.findById(gameId)
+                .orElseThrow(() -> new NoActiveGameFoundException(gameId.toString()));
+        if (game.getWinner() == null) {
+            if (isOpening(game)) {
+                game.getState().extendNextMoveTime();
+                game = tablaGameRepository.save(game);
+            }
+            pushToBoth(game);
+        }
+        return game;
+    }
+
     public TablaGame findActiveGame(String username) {
         return tablaGameRepository.findActiveGamesByUsername(username)
                 .stream()
@@ -329,6 +355,37 @@ public class TablaUtilService {
         }
         game.setWinner(winner, opponentSurrendered);
         tablaStatsService.record(game);
+        tablaGameRepository.save(game);
+        pushToBoth(game);
+        events.publishEvent(playersOf(game));
+    }
+
+    /**
+     * Someone did not come to the table in time: the game ends before the
+     * opening throw. Whoever came wins it; whoever did not is given nothing
+     * ({@link TablaStatsService#recordNoShow}). If nobody came, nobody's
+     * record moves - the game is closed so it is never resumed.
+     */
+    @Transactional
+    public void finishByNoShow(UUID gameId, Set<String> absent) {
+        TablaGame game = tablaGameRepository.findById(gameId).orElse(null);
+        if (game == null || game.getWinner() != null) {
+            return;
+        }
+        TablaSeat first = game.getFirstPlayer();
+        TablaSeat second = game.getSecondPlayer();
+        boolean firstCame = first.isBot() || !absent.contains(first.getUsername());
+        boolean secondCame = second.isBot() || !absent.contains(second.getUsername());
+
+        if (firstCame != secondCame) {
+            TablaSeat winner = firstCame ? first : second;
+            game.setWinner(winner, true);
+            tablaStatsService.recordNoShow(game);
+            log.info("Табла {}: {} did not come, {} wins", gameId, absent, winner.getUsername());
+        } else {
+            game.setWinner(first, true);
+            log.info("Табла {}: nobody came, closed without a result", gameId);
+        }
         tablaGameRepository.save(game);
         pushToBoth(game);
         events.publishEvent(playersOf(game));
@@ -409,11 +466,19 @@ public class TablaUtilService {
         webSocketService.notifyGameUpdate(game.getId().toString(), username, buildState(game, username));
     }
 
+    /** Who did not come to this game, or null when everyone did. */
+    private List<String> noShowAt(TablaGame game) {
+        Set<String> absent = startGate.absentFrom(game.getId());
+        return absent.isEmpty() ? null : List.copyOf(absent);
+    }
+
     /** The position from one player's point of view, with their legal moves. */
     public TablaStateResponse buildState(TablaGame game, String username) {
         TablaSeat player = game.getPlayerByUsername(username);
         TablaGameState state = game.getState();
-        boolean opponentsClock = game.getWinner() == null && state.getNextMoveTime() != null
+        // While the game waits for its players no clock runs, so none is sent.
+        boolean starting = startGate.isHeld(game.getId());
+        boolean opponentsClock = !starting && game.getWinner() == null && state.getNextMoveTime() != null
                 && mustAct(game, game.getOpponent(player));
 
         Side side = sideOf(game, player);
@@ -479,7 +544,7 @@ public class TablaUtilService {
                 .openingThrows(openingThrows(game, player))
                 .openingMine(opening ? (first ? state.getDie1() : state.getDie2()) : null)
                 .openingOpponent(opening ? (first ? state.getDie2() : state.getDie1()) : null)
-                .nextMoveTimeInSeconds(mustAct(game, player) && game.getWinner() == null && state.getNextMoveTime() != null
+                .nextMoveTimeInSeconds(!starting && mustAct(game, player) && game.getWinner() == null && state.getNextMoveTime() != null
                         ? Math.toIntExact(Math.max(0,
                                 Duration.between(Instant.now(), state.getNextMoveTime()).getSeconds()))
                         : null)
@@ -492,6 +557,8 @@ public class TablaUtilService {
                 // secret until there are no future rolls left to predict.
                 .serverSeed(game.getWinner() != null && game.getServerSeed() != null
                         ? HexFormat.of().formatHex(game.getServerSeed()) : null)
+                .starting(starting)
+                .noShow(noShowAt(game))
                 .build();
     }
 

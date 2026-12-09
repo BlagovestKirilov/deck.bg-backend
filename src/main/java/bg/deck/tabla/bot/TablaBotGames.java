@@ -61,8 +61,8 @@ public class TablaBotGames {
         log.info("Табла against the computer, {}: {} ({})", ranked ? "ranked" : "practice", username, game.getId());
 
         webSocketService.notifyGameSearch(username, TablaService.TABLA, SearchGameResponse.started(game.getId()));
-        // Setting the clock announces the turn, and the computer throws its
-        // die of the opening.
-        tablaTurnTimer.update(game);
+        // Once the player is at the table, setting the clock announces the
+        // turn, and the computer throws its die of the opening.
+        tablaTurnTimer.start(game);
     }
 }

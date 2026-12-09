@@ -1,5 +1,8 @@
 package bg.deck.tabla.service;
 
+import java.util.stream.Stream;
+import bg.deck.tabla.model.TablaSeat;
+import bg.deck.common.scheduler.StartGate;
 import bg.deck.tabla.model.TablaGame;
 import bg.deck.tabla.model.TablaGameState;
 import bg.deck.common.model.TurnClock;
@@ -32,8 +35,29 @@ public class TablaTurnTimer {
     private final DeadlineTimer deadlineTimer;
     private final TablaUtilService tablaUtilService;
     private final ApplicationEventPublisher events;
+    private final StartGate startGate;
+
+    /**
+     * A new game: held until both people at it are at the table, then the
+     * opening's clock starts. The computer is not waited for. Whoever has not
+     * come by then loses the game to whoever has.
+     */
+    public void start(TablaGame game) {
+        List<String> people = Stream.of(game.getFirstPlayer(), game.getSecondPlayer())
+                .filter(seat -> !seat.isBot())
+                .map(TablaSeat::getUsername)
+                .toList();
+        UUID gameId = game.getId();
+        startGate.hold(gameId, people,
+                () -> update(tablaUtilService.startClock(gameId)),
+                absent -> tablaUtilService.finishByNoShow(gameId, absent));
+    }
 
     public void update(TablaGame game) {
+        // Held at the start: no clock, and the computer does not move.
+        if (startGate.isHeld(game.getId())) {
+            return;
+        }
         if (game.getWinner() != null) {
             cancel(game.getId());
             return;

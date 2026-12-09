@@ -66,6 +66,17 @@ public record GameStateResponse(
          * it burning down, and the server cuts when it runs out.
          */
         Instant cutStartedAt,
-        Instant cutDeadline
+        Instant cutDeadline,
+        /**
+         * The game waits for everyone to be at the table: their screens show
+         * who is playing whom, and no clock runs until it starts.
+         */
+        boolean starting,
+        /**
+         * Who did not come to the table in time, which is why the game ended
+         * before it began: those who came win, those who did not are given
+         * nothing. Absent when everyone came.
+         */
+        List<String> noShow
 ) {
 }

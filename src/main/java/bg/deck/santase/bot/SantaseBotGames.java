@@ -63,6 +63,6 @@ public class SantaseBotGames {
         log.info("Сантасе against the computer, {}: {} ({})", ranked ? "ranked" : "practice", username, game.getId());
 
         webSocketService.notifyGameSearch(username, SantaseService.SANTASE, SearchGameResponse.started(game.getId()));
-        santaseTurnTimer.update(game);
+        santaseTurnTimer.start(game);
     }
 }

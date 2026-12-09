@@ -1,5 +1,6 @@
 package bg.deck.santase.service;
 
+import bg.deck.common.scheduler.StartGate;
 import bg.deck.santase.model.SantaseGame;
 import bg.deck.santase.model.SantaseGameState;
 import bg.deck.santase.model.SantaseSeat;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import bg.deck.common.service.WebSocketService;
 
 @RequiredArgsConstructor
@@ -19,6 +21,7 @@ import bg.deck.common.service.WebSocketService;
 public class WebSocketUtilService {
     private final WebSocketService webSocketService;
     private final CardMapper cardMapper;
+    private final StartGate startGate;
 
     public void updateGameState(
             SantaseGame game,
@@ -90,7 +93,9 @@ public class WebSocketUtilService {
         SantaseSeat opponentPlayer = game.getOpponent(player);
 
         SantaseGameState state = game.getState();
-        boolean opponentsClock = game.getWinner() == null && state.isInTurn(opponentPlayer)
+        // While the game waits for its players no clock runs, so none is sent.
+        boolean starting = startGate.isHeld(game.getId());
+        boolean opponentsClock = !starting && game.getWinner() == null && state.isInTurn(opponentPlayer)
                 && state.getNextMoveTime() != null;
 
         CardDTO playedCard = cardMapper.toDTO(player.getPlayedCard());
@@ -118,7 +123,7 @@ public class WebSocketUtilService {
                 .bonus(player.getBonus())
                 .opponentPlayerBonus(opponentPlayer.getBonus())
                 .inactivityCount(player.getInactivityCount())
-                .nextMoveTimeInSeconds(state.isInTurn(player) ?
+                .nextMoveTimeInSeconds(!starting && state.isInTurn(player) ?
                         Math.toIntExact(Duration.between(Instant.now(), state.getNextMoveTime()).getSeconds()) : null)
                 .opponentTurnStartedAt(opponentsClock ? state.turnStartedAt() : null)
                 .opponentDeadline(opponentsClock ? state.getNextMoveTime() : null)
@@ -127,8 +132,16 @@ public class WebSocketUtilService {
                 .awaitingCut(state.isAwaitingCut())
                 .cutAt(state.getCutAt())
                 .dealNumber(state.getDealNumber())
-                .cutStartedAt(state.cutStartedAt())
-                .cutDeadline(state.cutDeadline())
+                .cutStartedAt(starting ? null : state.cutStartedAt())
+                .cutDeadline(starting ? null : state.cutDeadline())
+                .starting(starting)
+                .noShow(noShowAt(game))
                 .build();
+    }
+
+    /** Who did not come to this game, or null when everyone did. */
+    private List<String> noShowAt(SantaseGame game) {
+        Set<String> absent = startGate.absentFrom(game.getId());
+        return absent.isEmpty() ? null : List.copyOf(absent);
     }
 }

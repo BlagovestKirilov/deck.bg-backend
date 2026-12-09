@@ -46,6 +46,7 @@ public class ExceptionConstants {
     public static final String CHALLENGE_ALREADY_OPEN = "Вече има отворена покана за игра.";
     public static final String CHALLENGE_GONE = "Поканата за игра вече не е активна.";
     public static final String CHALLENGE_GAME_UNKNOWN = "На тази игра не може да се кани.";
+    public static final String GAME_NOT_STARTED = "Играта още не е започнала.";
     public static final String CHALLENGE_PLAYER_BUSY = "Някой от двамата вече е в игра.";
     public static final String TABLE_SEATS_DISTINCT = "Изберете трима различни приятели.";
     public static final String TABLE_GONE = "Поканата за масата вече не е активна.";

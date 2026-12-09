@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -330,6 +331,22 @@ public class SantaseDealService {
     }
 
     /**
+     * Everyone is at the table: the first cut's clock starts now, and every
+     * screen is told the game is under way.
+     */
+    @Transactional
+    public SantaseGame startClock(UUID gameId) {
+        SantaseGame game = santaseTableService.findGameById(gameId)
+                .orElseThrow(() -> new NoActiveGameFoundException(gameId.toString()));
+        if (game.getWinner() == null) {
+            game.getState().restartCutClock();
+            santaseTableService.saveGame(game);
+            webSocketUtilService.updateGameState(game);
+        }
+        return game;
+    }
+
+    /**
      * The player cutting has not cut in time: the deck is cut for them, at a
      * place of chance. Nothing is lost by it - the cut is only its picture.
      */
@@ -454,6 +471,43 @@ public class SantaseDealService {
         santaseTableService.setGameWinner(game, winner, opponentSurrendered);
         santaseStatsService.record(game);
         events.publishEvent(playersOf(game));
+    }
+
+    /**
+     * Someone did not come to the table in time: the game ends before its
+     * first card. Whoever came wins it; whoever did not is given nothing
+     * ({@link SantaseStatsService#recordNoShow}). If nobody came, nobody's
+     * record moves - the game is closed so it is never resumed.
+     */
+    @Transactional
+    public void finishByNoShow(UUID gameId, Set<String> absent) {
+        SantaseGame game = santaseTableService.findGameById(gameId)
+                .orElseThrow(() -> new NoActiveGameFoundException(gameId.toString()));
+        if (game.getWinner() != null) {
+            return;
+        }
+        SantaseSeat first = game.getFirstPlayer();
+        SantaseSeat second = game.getSecondPlayer();
+        boolean firstCame = first.isBot() || !absent.contains(first.getUsername());
+        boolean secondCame = second.isBot() || !absent.contains(second.getUsername());
+
+        first.setPlayedCard(null);
+        second.setPlayedCard(null);
+        first.setHand(new ArrayList<>());
+        second.setHand(new ArrayList<>());
+
+        if (firstCame != secondCame) {
+            SantaseSeat winner = firstCame ? first : second;
+            santaseTableService.setGameWinner(game, winner, true);
+            santaseStatsService.recordNoShow(game);
+            log.info("Santase game {}: {} did not come, {} wins", gameId, absent, winner.getUsername());
+        } else {
+            santaseTableService.setGameWinner(game, first, true);
+            log.info("Santase game {}: nobody came, closed without a result", gameId);
+        }
+        events.publishEvent(playersOf(game));
+        santaseTableService.saveGame(game);
+        webSocketUtilService.updateGameState(game);
     }
 
     /** Both players, for their friends to hear they sat down or got up. */

@@ -1,5 +1,8 @@
 package bg.deck.santase.service;
 
+import java.util.stream.Stream;
+import bg.deck.santase.model.SantaseSeat;
+import bg.deck.common.scheduler.StartGate;
 import bg.deck.santase.model.SantaseGame;
 import bg.deck.santase.model.SantaseGameState;
 import bg.deck.common.model.TurnClock;
@@ -34,8 +37,29 @@ public class SantaseTurnTimer {
     private final SantaseDealService santaseDealService;
     private final WebSocketUtilService webSocketUtilService;
     private final ApplicationEventPublisher events;
+    private final StartGate startGate;
+
+    /**
+     * A new game: held until both people at it are at the table, then its
+     * first clock starts. The computer is not waited for. Whoever has not
+     * come by then loses the game to whoever has.
+     */
+    public void start(SantaseGame game) {
+        List<String> people = Stream.of(game.getFirstPlayer(), game.getSecondPlayer())
+                .filter(seat -> !seat.isBot())
+                .map(SantaseSeat::getUsername)
+                .toList();
+        UUID gameId = game.getId();
+        startGate.hold(gameId, people,
+                () -> update(santaseDealService.startClock(gameId)),
+                absent -> santaseDealService.finishByNoShow(gameId, absent));
+    }
 
     public void update(SantaseGame game) {
+        // Held at the start: no clock, and the computer does not move.
+        if (startGate.isHeld(game.getId())) {
+            return;
+        }
         if (game.getWinner() != null) {
             cancel(game.getId());
             return;
