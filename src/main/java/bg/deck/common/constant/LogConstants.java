@@ -8,6 +8,7 @@ public class LogConstants {
     public static final String SUCCESSFUL_LOGIN = "Successfully logged in";
     public static final String REGISTER_EMAIL_TAKEN = "Registration as {} used an address that has an account: its owner was written to instead";
     public static final String SUCCESSFUL_REGISTER = "Successfully registered";
+    public static final String LANGUAGE_CHANGED = "User {} now reads the site in {}";
     public static final String SUCCESSFUL_REFRESH_TOKEN = "Successfully refreshed token";
     public static final String TRY_LOGIN_LOG = "Trying to login account with username {}";
     public static final String SUCCESSFUL_REGISTER_LOG = "Successfully registered user: {}";

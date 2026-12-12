@@ -1,6 +1,7 @@
 package bg.deck.common.service;
 
 import bg.deck.common.constant.LogConstants;
+import bg.deck.common.enums.Language;
 import bg.deck.common.enums.Role;
 import bg.deck.common.enums.Scope;
 import bg.deck.common.model.request.AdminPlayerFilter;
@@ -168,6 +169,12 @@ public class UserAccountService {
     @Transactional
     public void markSeen(String username) {
         userRepository.markSeen(username, Instant.now());
+    }
+
+    /** Sets the language this account reads the site in. A one-column UPDATE, like {@link #markSeen}. */
+    @Transactional
+    public void setLanguage(String username, Language language) {
+        userRepository.setLanguage(username, language);
     }
 
     /** Sets how far into the site this account can see. */

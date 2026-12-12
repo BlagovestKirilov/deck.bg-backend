@@ -1,6 +1,7 @@
 package bg.deck.common.model.request;
 
 import bg.deck.common.constant.ValidationConstants;
+import bg.deck.common.enums.Language;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -19,8 +20,21 @@ public record RegisterRequest(
 
         @NotBlank(message = ValidationConstants.EMAIL_EMPTY)
         @Email(message = ValidationConstants.EMAIL_INVALID)
-        String email
+        String email,
+
+        /**
+         * The language the person was reading the site in when they signed up,
+         * so the confirmation email is in it. Optional: a client from before
+         * languages sends none, and the account reads Bulgarian. Any other
+         * code is refused while the body is read, a 400.
+         */
+        Language language
 ) {
+
+    /** Without a language: the account reads Bulgarian. */
+    public RegisterRequest(String username, String password, String email) {
+        this(username, password, email, null);
+    }
 
     /**
      * A record prints every component, and this one carries a secret —
@@ -28,6 +42,7 @@ public record RegisterRequest(
      */
     @Override
     public String toString() {
-        return "RegisterRequest[username=" + username + ", password=***, email=" + email + "]";
+        return "RegisterRequest[username=" + username + ", password=***, email=" + email
+                + ", language=" + language + "]";
     }
 }

@@ -5,6 +5,7 @@ import bg.deck.common.constant.Constants;
 import bg.deck.common.constant.ExceptionConstants;
 import bg.deck.common.constant.LogConstants;
 import bg.deck.common.util.EmailMask;
+import bg.deck.common.enums.Language;
 import bg.deck.common.enums.Role;
 import bg.deck.common.enums.UserDeletionStatus;
 import bg.deck.common.model.response.AuthResponse;
@@ -69,7 +70,15 @@ public class UserService {
                 .santaseWins(santase.wins())
                 .santaseLosses(santase.losses())
                 .rank(santase.rank())
+                .language(user.getLanguage())
                 .build();
+    }
+
+    /** Keeps the language picked on screen, for the next sign-in on any device and for emails. */
+    public void changeLanguage(Language language) {
+        String username = AuthenticatedUser.username();
+        log.info(LogConstants.LANGUAGE_CHANGED, username, language);
+        userAccountService.setLanguage(username, language);
     }
 
     public boolean confirmEmail() {

@@ -485,7 +485,8 @@
         "placementGamesRemaining" : 0
       }
     },
-    "role" : "USER"
+    "role" : "USER",
+    "language" : "en"
   },
   "ServiceAvailability" : {
     "code" : "BELOT",
@@ -647,10 +648,18 @@
     "readsBack" : {
       "username" : "petko91",
       "password" : "secret12",
-      "email" : "petko@example.com"
+      "email" : "petko@example.com",
+      "language" : "en"
     },
     "violationsWhenFull" : "[]",
     "violationsWhenEmpty" : "[email:NotBlank, password:NotBlank, username:NotBlank]"
+  },
+  "LanguageRequest" : {
+    "readsBack" : {
+      "language" : "en"
+    },
+    "violationsWhenFull" : "[]",
+    "violationsWhenEmpty" : "[language:NotNull]"
   },
   "UserDeletionRequest" : {
     "readsBack" : {

@@ -189,3 +189,7 @@ databaseChangeLog:
   # How long each closing lasted, in seconds. One column added.
   - include:
       file: db/changelog/changes/057-maintenance-closed-seconds.yaml
+
+  # The language each account reads the site in. One column added.
+  - include:
+      file: db/changelog/changes/058-user-language.yaml

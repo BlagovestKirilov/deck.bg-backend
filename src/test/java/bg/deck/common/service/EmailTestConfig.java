@@ -1,5 +1,6 @@
 package bg.deck.common.service;
 
+import bg.deck.common.config.I18nConfig;
 import bg.deck.common.config.TemplateLoader;
 import org.springframework.context.annotation.Bean;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.mock;
 @TestConfiguration
 @EnableAsync
 @EnableTransactionManagement
-@Import({EmailService.class, TemplateLoader.class})
+@Import({EmailService.class, TemplateLoader.class, I18nConfig.class})
 class EmailTestConfig {
 
     @Bean

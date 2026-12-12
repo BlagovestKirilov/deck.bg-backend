@@ -27,4 +27,6 @@ public class ValidationConstants {
     public static final String EMAIL_INVALID = "Email format is invalid";
 
     public static final String TOKEN_NULL = "Token must not be null";
+
+    public static final String LANGUAGE_INVALID = "language must be bg or en";
 }

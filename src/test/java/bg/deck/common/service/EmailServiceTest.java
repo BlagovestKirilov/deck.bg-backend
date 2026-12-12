@@ -1,6 +1,8 @@
 package bg.deck.common.service;
 
+import bg.deck.common.config.I18nConfig;
 import bg.deck.common.config.TemplateLoader;
+import bg.deck.common.enums.Language;
 import bg.deck.common.model.EmailConfirmation;
 import bg.deck.common.model.ForgotPassword;
 import bg.deck.common.model.User;
@@ -93,6 +95,47 @@ class EmailServiceTest {
     }
 
     @Test
+    @DisplayName("an account that reads English gets every email in English")
+    void englishAccountGetsEnglish() throws Exception {
+        User user = user();
+        user.setLanguage(Language.EN);
+        emailService.sendConfirmationEmail(new EmailConfirmation(user));
+        emailService.sendForgotPasswordEmail(new ForgotPassword(user));
+        emailService.sendDeletionEmail(new UserDeletion(user));
+
+        ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender, timeout(3000).times(3)).send(sent.capture());
+
+        List<MimeMessage> messages = sent.getAllValues();
+        assertEquals("Confirm your DECK.bg account", messages.get(0).getSubject());
+        assertEquals("New password for DECK.bg", messages.get(1).getSubject());
+        assertEquals("Deleting your DECK.bg account", messages.get(2).getSubject());
+        String confirm = htmlOf(messages.get(0));
+        assertTrue(confirm.contains("lang=\"en\""), "the page says which language it is in");
+        assertTrue(confirm.contains("Hi, <strong"), "greets in English");
+        assertTrue(confirm.contains("The link works for 24 hours."), "and says how long, in English");
+        assertTrue(htmlOf(messages.get(1)).contains("The link works for 15 minutes."), "minutes too");
+        for (MimeMessage message : messages) {
+            String html = htmlOf(message);
+            assertFalse(html.matches("(?s).*[А-Яа-я].*"), "not a Bulgarian word left");
+            assertFalse(html.contains("{{"), "no placeholder left");
+        }
+    }
+
+    @Test
+    @DisplayName("an account with no language yet reads Bulgarian")
+    void noLanguageReadsBulgarian() throws Exception {
+        User user = user();
+        user.setLanguage(null);
+        emailService.sendConfirmationEmail(new EmailConfirmation(user));
+
+        ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender, timeout(3000)).send(sent.capture());
+        assertEquals("Потвърди своя профил в DECK.bg", sent.getValue().getSubject());
+        assertTrue(htmlOf(sent.getValue()).contains("Здравей, <strong"), "greets in Bulgarian");
+    }
+
+    @Test
     @DisplayName("inside a transaction, it waits for the commit")
     void waitsForTheCommit() {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
@@ -176,7 +219,8 @@ class EmailServiceTest {
         JavaMailSender down = mock(JavaMailSender.class);
         when(down.createMimeMessage()).thenAnswer(i -> new MimeMessage(Session.getInstance(new Properties())));
         doThrow(new MailSendException("connection refused")).when(down).send(any(MimeMessage.class));
-        EmailService service = new EmailService(down, new TemplateLoader(), mock(ApplicationEventPublisher.class));
+        EmailService service = new EmailService(down, new TemplateLoader(), mock(ApplicationEventPublisher.class),
+                new I18nConfig().messageSource());
 
         assertDoesNotThrow(() -> service.deliver(new OutgoingEmail("petko@example.com", "s", "<p>x</p>")));
         verify(down).send(any(MimeMessage.class));

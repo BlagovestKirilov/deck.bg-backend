@@ -254,7 +254,7 @@ class.**
   `toString()`: a record prints every component, and its key must never
   reach a log.
 - Classes: `Config`, `SchedulingConfig`, `ExecutorConfig`, `DevCorsConfig`,
-  `WebSocketConfig`, `TemplateLoader`.
+  `WebSocketConfig`, `TemplateLoader`, `I18nConfig`.
 
 The line is not taste. Spring proxies a `@Configuration` class with CGLIB,
 which subclasses it, and **a record is final** — a record annotated
@@ -423,6 +423,20 @@ requiring is optional until the client that sends it has been out a while; a
 field added to an answer is fine, one removed or renamed is not. Liquibase
 changesets are additive only - a column is dropped in a later release, once
 no running code reads it.
+
+## Languages
+
+An account reads the site in Bulgarian or English: `users.language` (`BG`,
+`EN`; 058, default `BG`), the `Language` enum, sent as `"bg"`/`"en"`. Set at
+registration (`RegisterRequest.language`, optional — an older client sends
+none) and by `PUT /user/language`; `GET /user/profile` carries it.
+
+The words the server writes itself live in `src/main/resources/i18n/`:
+`messages.properties` (Bulgarian, the base every missing key falls back to) and
+`messages_en.properties`, read by `I18nConfig`'s `MessageSource`. The email
+templates hold no words, only keys (`{{email.confirm.title}}`), filled in for
+the account's language by `EmailService`; a new email text is a key in both
+files, never a sentence in a template or in `Constants`.
 
 ## Everything else
 

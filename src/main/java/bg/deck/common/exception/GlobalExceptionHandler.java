@@ -10,6 +10,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -195,6 +196,22 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,
                 ExceptionConstants.VALIDATION_ERROR_TITLE,
                 validationDetails,
+                request.getRequestURI()
+        );
+    }
+
+    /**
+     * A body that cannot be read: not JSON, or a value its type does not take,
+     * such as a language other than "bg" or "en". The caller's mistake, so a
+     * 400 — the catch-all below made it a 500.
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        log.warn(ExceptionConstants.LOG_FORMAT_ERROR, ExceptionConstants.UNREADABLE_BODY_TITLE, request.getRequestURI(),
+                ex.getMostSpecificCause().getMessage());
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                ExceptionConstants.UNREADABLE_BODY_TITLE,
                 request.getRequestURI()
         );
     }

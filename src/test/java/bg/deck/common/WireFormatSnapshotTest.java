@@ -45,6 +45,7 @@ import bg.deck.common.model.request.ForgotPasswordEmailRequest;
 import bg.deck.common.model.request.LoginRequest;
 import bg.deck.tabla.model.request.MoveRequest;
 import bg.deck.common.model.request.RefreshRequest;
+import bg.deck.common.model.request.LanguageRequest;
 import bg.deck.common.model.request.RegisterRequest;
 import bg.deck.common.model.request.UserDeletionRequest;
 import bg.deck.common.model.response.AuthResponse;
@@ -66,6 +67,7 @@ import bg.deck.common.model.response.AdminPlayerDetail;
 import bg.deck.common.model.response.AdminPlayerPage;
 import bg.deck.common.model.response.AdminPlayerRow;
 import bg.deck.common.model.response.ProfileResponse;
+import bg.deck.common.enums.Language;
 import bg.deck.common.model.response.ReactionResponse;
 import bg.deck.common.model.response.ChallengeAcceptedResponse;
 import bg.deck.common.model.response.ChallengeView;
@@ -332,6 +334,7 @@ class WireFormatSnapshotTest {
                 .emailConfirmed(true)
                 .stats(Map.of("SANTASE", stats))
                 .role("USER")
+                .language(Language.EN)
                 .build();
     }
 
@@ -355,7 +358,8 @@ class WireFormatSnapshotTest {
         read(out, LoginRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\"}");
         read(out, MoveRequest.class, "{\"from\":24,\"die\":6}");
         read(out, RefreshRequest.class, "{\"refreshToken\":\"refresh\"}");
-        read(out, RegisterRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\",\"email\":\"petko@example.com\"}");
+        read(out, RegisterRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\",\"email\":\"petko@example.com\",\"language\":\"en\"}");
+        read(out, LanguageRequest.class, "{\"language\":\"en\"}");
         read(out, UserDeletionRequest.class, "{\"password\":\"secret12\"}");
         read(out, BelotBidRequest.class, "{\"kind\":\"BID\",\"contract\":\"ALL_TRUMPS\"}");
         read(out, BelotPlayRequest.class,

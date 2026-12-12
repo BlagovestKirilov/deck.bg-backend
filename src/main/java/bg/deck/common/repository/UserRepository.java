@@ -5,6 +5,7 @@ import bg.deck.common.model.User;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import bg.deck.common.enums.Language;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -40,6 +41,11 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     @Modifying
     @Query("update User u set u.lastLoginAt = :at where u.username = :username")
     int markSeen(@Param("username") String username, @Param("at") Instant at);
+
+    /** One column, so it carries nothing else of the row back over a change made meanwhile. */
+    @Modifying
+    @Query("update User u set u.language = :language where u.username = :username")
+    int setLanguage(@Param("username") String username, @Param("language") Language language);
 
     /** Accounts made since then. */
     long countByCreatedAtGreaterThanEqual(Instant since);
