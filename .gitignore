@@ -34,3 +34,5 @@ build/
 
 ### Logs ###
 /logs
+### Private notes, never pushed (the repository is public) ###
+/docs/private/

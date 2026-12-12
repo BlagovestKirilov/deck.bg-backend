@@ -83,6 +83,12 @@ and the dashboard asks them like any other caller. A service never imports the
 dashboard: when it has something to count that lives only in memory, it
 publishes an event (`ChallengeEvent`) and the dashboard listens.
 
+One reader outside the dashboard: `MaintenanceService` (common/service) asks
+every `GameActivityProvider` how many games are still being played, for the
+deploy - see **Updating with players on** below. It only reads the counts; the
+rule that a service publishes rather than imports still holds for everything
+else.
+
 Actuator runs on the management port 8081 in prod, published to the server's
 127.0.0.1 only; nginx never forwards it. The dashboard JSON and the Alloy
 config are in `grafana/`.
@@ -114,6 +120,7 @@ that service.**
 | `BelotPlayerStatsRepository` | `BelotStatsService` |
 | `BelotMatchmakingRepository` | `BelotMatchmakingService` |
 | `FriendshipRepository` | `FriendshipService` |
+| `MaintenanceStopRepository` | `MaintenanceGate` |
 
 Check it in one line — every repository must print `1`:
 
@@ -368,6 +375,54 @@ anyone else (game routes are `hasAnyRole(USER, ADMIN)`) and also has
   imports no game. Reads only: looking a player up writes no record or seat.
 
 `AdminAccessTest` pins the access rules through the real security chain.
+
+## Updating with players on
+
+A restart is not free: games survive it (saved, clocks re-armed on startup),
+but searches, challenges, table invitations, a game's 10-second start and the
+computer's card memory are in memory and are lost. So a backend deploy waits
+for the server to empty:
+
+- `MaintenanceGate` closes the site from the admin page
+  (`PUT /admin/maintenance {stopped}`). It is kept in `public.maintenance_stop`
+  - one row per closing, never deleted: `stopped_by`/`created_at`, and once
+  over `active = false`, `opened_by`, `opened_at`, `closed_seconds` (how long
+  it was closed); the site is closed while a
+  row is `active` (owned by the gate, which depends on nothing else). Held in
+  memory and re-read every 10 s, so it outlives the restart it was closed for
+  and a change made by hand in the table counts without one: **only an admin
+  opens the site again**. While closed:
+  - `AvailabilityService.requireAvailable` - which every search, game against
+    the computer, challenge and table invitation already calls - and
+    `ChallengeService.accept` / `TableInviteService.accept` refuse:
+    `MaintenanceException`, 503, `ExceptionConstants.NEW_GAMES_STOPPED`;
+  - `AuthController` refuses register, forgot-password, its verify and the
+    reset (`requireOpenForAccounts`, `SITE_CLOSED`), and a sign-in once
+    the password is right unless the account is an admin - the one who opens
+    it again;
+  - `MaintenanceFilter` (in the security chain, after authorization) refuses
+    every other endpoint with the same 503, unless `SiteAccessService.letsIn`
+    the request: `/admin/**` for an admin (nothing else - no profile, friends
+    or game), the game endpoints for a player with a game still going (any
+    `PlayingProvider`), and `GET /user/profile` for anyone signed in (the game
+    screen's rank-up check once the game is over). Always open, nothing else: `/health`,
+    `/maintenance`, `/auth/login` (admins only, the controller's check),
+    `/auth/refresh`, `/auth/confirm-email` (redirects to the site while closed,
+    the link stays good), actuator, the socket handshake.
+    `MaintenanceAccessTest` walks every mapped endpoint through the real chain,
+    so a new one is covered without being listed.
+  `SiteController` answers the client's two questions, both open: `GET /health`
+  (is the server up) and `GET /maintenance` (has an admin closed the site).
+- `MaintenanceService` counts what is still being played, for the admin page
+  and for `/actuator/maintenance` (read only, management port), which the
+  deploy workflow polls before it touches the server.
+
+**Every change must work with the client that is already out.** The backend
+deploys first and old pages stay open for hours: a field the server starts
+requiring is optional until the client that sends it has been out a while; a
+field added to an answer is fine, one removed or renamed is not. Liquibase
+changesets are additive only - a column is dropped in a later release, once
+no running code reads it.
 
 ## Everything else
 

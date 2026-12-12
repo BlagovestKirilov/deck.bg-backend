@@ -100,6 +100,18 @@ public class GlobalExceptionHandler {
     }
 
     /** A request asked for something the server will not do as asked — a sort by an unknown field. */
+    /**
+     * A game asked for while new games are stopped for a deploy.
+     *
+     * <p>503 with the sentence itself: the player is told the site is about
+     * to update and to come back in a few minutes.
+     */
+    @ExceptionHandler(MaintenanceException.class)
+    public ResponseEntity<ErrorResponse> handleMaintenance(MaintenanceException ex, HttpServletRequest request) {
+        log.info(LogConstants.NEW_GAMES_STOPPED, AuthenticatedUser.username(), request.getRequestURI());
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request.getRequestURI());
+    }
+
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI());

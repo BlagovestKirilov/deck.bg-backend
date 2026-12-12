@@ -1,13 +1,16 @@
 package bg.deck.common.controller;
 
 import bg.deck.common.model.dto.ServiceAvailability;
+import bg.deck.common.model.request.AdminMaintenanceRequest;
 import bg.deck.common.model.request.AdminPlayerFilter;
 import bg.deck.common.model.request.AdminScopeRequest;
 import bg.deck.common.model.request.AdminServiceRequest;
 import bg.deck.common.model.response.AdminPlayerDetail;
 import bg.deck.common.model.response.AdminPlayerPage;
 import bg.deck.common.model.response.AdminPlayerRow;
+import bg.deck.common.model.response.MaintenanceStatus;
 import bg.deck.common.service.AdminService;
+import bg.deck.common.service.MaintenanceService;
 import bg.deck.common.util.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +38,7 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final MaintenanceService maintenanceService;
 
     /** Every game, whether it is on, and who may see it. */
     @GetMapping("/services")
@@ -65,6 +69,18 @@ public class AdminController {
     @GetMapping("/players/{username}")
     public ResponseEntity<AdminPlayerDetail> player(@PathVariable String username) {
         return ResponseEntity.ok(adminService.player(username));
+    }
+
+    /** Whether new games are stopped for a deploy, and how many are still being played. */
+    @GetMapping("/maintenance")
+    public ResponseEntity<MaintenanceStatus> maintenance() {
+        return ResponseEntity.ok(maintenanceService.status());
+    }
+
+    /** Stops new games ahead of a deploy, or lets them start again. */
+    @PutMapping("/maintenance")
+    public ResponseEntity<MaintenanceStatus> setMaintenance(@Valid @RequestBody AdminMaintenanceRequest request) {
+        return ResponseEntity.ok(maintenanceService.setStopped(AuthenticatedUser.username(), request.stopped()));
     }
 
     @PutMapping("/players/{username}/scope")

@@ -544,6 +544,30 @@
       } ]
     } ]
   },
+  "HealthResponse" : {
+    "status" : "UP"
+  },
+  "MaintenanceResponse" : {
+    "maintenance" : true
+  },
+  "MaintenanceStatus" : {
+    "stopped" : true,
+    "since" : "2026-12-12T21:00:00Z",
+    "playing" : 3,
+    "searching" : 1,
+    "games" : [ {
+      "code" : "SANTASE",
+      "playing" : 3,
+      "searching" : 1
+    } ]
+  },
+  "AdminMaintenanceRequest" : {
+    "readsBack" : {
+      "stopped" : true
+    },
+    "violationsWhenFull" : "[]",
+    "violationsWhenEmpty" : "[stopped:NotNull]"
+  },
   "AdminScopeRequest" : {
     "readsBack" : {
       "scope" : "BETA"

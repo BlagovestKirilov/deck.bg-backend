@@ -1,0 +1,38 @@
+databaseChangeLog:
+  # Every closing of the site kept, not deleted when it opens: who closed it
+  # and when (stopped_by, created_at), who opened it and when (opened_by,
+  # opened_at). The site is closed while a row is active.
+  # Columns added only - rows already there stay closings that are active,
+  # exactly what they meant before. Nothing is dropped or changed.
+  - changeSet:
+      id: 056-maintenance-history
+      author: Blagovest Kirilov
+      comment: public.maintenance_stop keeps every closing - active, opened_by, opened_at
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: maintenance_stop
+            columns:
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: opened_by
+                  type: VARCHAR(255)
+              - column:
+                  name: opened_at
+                  type: TIMESTAMP WITH TIME ZONE
+      rollback:
+        - dropColumn:
+            schemaName: public
+            tableName: maintenance_stop
+            columns:
+              - column:
+                  name: active
+              - column:
+                  name: opened_by
+              - column:
+                  name: opened_at

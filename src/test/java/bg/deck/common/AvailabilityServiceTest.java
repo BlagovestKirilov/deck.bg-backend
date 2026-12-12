@@ -1,7 +1,9 @@
 package bg.deck.common;
 
+import bg.deck.common.repository.MaintenanceStopRepository;
 import bg.deck.common.enums.Scope;
 import bg.deck.common.enums.ServiceState;
+import bg.deck.common.exception.MaintenanceException;
 import bg.deck.common.exception.ServiceNotAvailableException;
 import bg.deck.common.model.AvailableService;
 import bg.deck.common.model.User;
@@ -9,6 +11,7 @@ import bg.deck.common.model.dto.ServiceAvailability;
 import bg.deck.common.model.dto.CachedServices;
 import bg.deck.common.service.AvailabilityService;
 import bg.deck.common.service.CacheService;
+import bg.deck.common.service.MaintenanceGate;
 import bg.deck.common.service.UserAccountService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -18,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -29,10 +33,12 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.mockito.Mockito.mock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -54,6 +60,7 @@ class AvailabilityServiceTest {
     // is only who gets offered what.
     @Mock private CacheService cacheService;
     @Mock private UserAccountService userAccountService;
+    @Spy private MaintenanceGate maintenanceGate = new MaintenanceGate(mock(MaintenanceStopRepository.class));
     @InjectMocks private AvailabilityService availabilityService;
 
     private void offering(AvailableService... services) {
@@ -117,6 +124,16 @@ class AvailabilityServiceTest {
             accountWith("petko91", Scope.PUBLIC);
 
             assertThrows(ServiceNotAvailableException.class,
+                    () -> availabilityService.requireAvailable("TABLA", "petko91"));
+        }
+
+        @Test
+        @DisplayName("while new games are stopped for a deploy, even a game on offer is refused")
+        void stoppedForADeployThrows() {
+            offering(service("TABLA", ServiceState.ON, Scope.PUBLIC));
+            doReturn(true).when(maintenanceGate).isClosed();
+
+            assertThrows(MaintenanceException.class,
                     () -> availabilityService.requireAvailable("TABLA", "petko91"));
         }
     }

@@ -32,6 +32,7 @@ public class AvailabilityService {
 
     private final CacheService cacheService;
     private final UserAccountService userAccountService;
+    private final MaintenanceGate maintenanceGate;
 
     /**
      * True when this player may start a game of this kind.
@@ -57,6 +58,8 @@ public class AvailabilityService {
      * player into the queue for a game nobody is being offered.
      */
     public void requireAvailable(String code, String username) {
+        // Every game starts here, so this is also where a deploy stops them.
+        maintenanceGate.requireOpen();
         if (!isAvailable(code, username)) {
             throw new ServiceNotAvailableException(code);
         }

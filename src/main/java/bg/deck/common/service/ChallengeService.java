@@ -45,6 +45,7 @@ public class ChallengeService {
     private final FriendshipService friendshipService;
     private final PresenceService presenceService;
     private final AvailabilityService availabilityService;
+    private final MaintenanceGate maintenanceGate;
     private final WebSocketService webSocketService;
     private final List<ChallengeStarter> starters;
     private final ApplicationEventPublisher events;
@@ -91,6 +92,9 @@ public class ChallengeService {
 
     /** Accepts a challenge made to this player, and starts the game. */
     public ChallengeAcceptedResponse accept(String me, UUID id) {
+        // Before the challenge is taken, so it is still there to accept once
+        // games may start again, rather than cancelled under both of them.
+        maintenanceGate.requireOpen();
         ChallengeView challenge = take(id, me, true);
         try {
             UUID gameId = starterFor(challenge.game()).startFriendly(challenge.from(), challenge.to());

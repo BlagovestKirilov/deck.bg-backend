@@ -33,6 +33,11 @@ import bg.deck.santase.model.dto.CardDTO;
 import bg.deck.santase.model.request.CardRequest;
 import bg.deck.common.model.request.AdminScopeRequest;
 import bg.deck.common.model.request.AdminServiceRequest;
+import bg.deck.common.model.request.AdminMaintenanceRequest;
+import bg.deck.common.model.response.MaintenanceStatus;
+import bg.deck.common.model.response.HealthResponse;
+import bg.deck.common.model.response.MaintenanceResponse;
+import bg.deck.common.model.dto.MaintenanceGameCount;
 import bg.deck.common.model.request.ChangeForgottenPasswordRequest;
 import bg.deck.common.model.request.ChangePasswordRequest;
 import bg.deck.common.model.request.ConfirmDeletionRequest;
@@ -311,6 +316,10 @@ class WireFormatSnapshotTest {
                 ID,
                 List.of(new AdminGameRow(ID, Instant.parse("2026-09-27T10:15:00Z"), List.of("ninja2011"),
                         true, false))))));
+        out.put("HealthResponse", new HealthResponse("UP"));
+        out.put("MaintenanceResponse", new MaintenanceResponse(true));
+        out.put("MaintenanceStatus", new MaintenanceStatus(true, Instant.parse("2026-12-12T21:00:00Z"), 3, 1,
+                List.of(new MaintenanceGameCount("SANTASE", 3, 1))));
 
         return out;
     }
@@ -335,6 +344,7 @@ class WireFormatSnapshotTest {
      */
     private Map<String, JsonNode> requests() {
         Map<String, JsonNode> out = new LinkedHashMap<>();
+        read(out, AdminMaintenanceRequest.class, "{\"stopped\":true}");
         read(out, AdminScopeRequest.class, "{\"scope\":\"BETA\"}");
         read(out, AdminServiceRequest.class, "{\"state\":\"OFF\",\"requiredScope\":\"BETA\"}");
         read(out, CardRequest.class, "{\"cardId\":\"" + ID + "\"}");

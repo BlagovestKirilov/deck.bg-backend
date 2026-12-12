@@ -1,6 +1,9 @@
 package bg.deck.common.util;
 
 import lombok.experimental.UtilityClass;
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.Objects;
@@ -17,5 +20,14 @@ public class AuthenticatedUser {
 
     public static String username() {
         return Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
+    }
+
+    /** The signed-in caller's name, or null on a request with no valid session. */
+    public static @Nullable String usernameOrNull() {
+        Authentication caller = SecurityContextHolder.getContext().getAuthentication();
+        if (caller == null || !caller.isAuthenticated() || caller instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+        return caller.getName();
     }
 }

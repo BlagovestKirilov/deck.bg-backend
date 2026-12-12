@@ -1,5 +1,6 @@
 package bg.deck.common.service;
 
+import bg.deck.common.repository.MaintenanceStopRepository;
 import bg.deck.common.enums.FriendEventType;
 import bg.deck.common.enums.TableRole;
 import bg.deck.common.enums.TableSeatStatus;
@@ -53,7 +54,8 @@ class TableInviteServiceTest {
         when(friendships.areFriends("host", "stranger")).thenReturn(false);
         when(presence.isOnline(any())).thenReturn(true);
         when(presence.playing(any())).thenReturn(Optional.empty());
-        tables = new TableInviteService(friendships, presence, availability, socket, challenges, List.of(belot));
+        tables = new TableInviteService(friendships, presence, availability, new MaintenanceGate(mock(MaintenanceStopRepository.class)), socket, challenges,
+                List.of(belot));
     }
 
     private TableInviteView gather() {

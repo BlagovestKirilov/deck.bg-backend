@@ -109,4 +109,8 @@ public class Constants {
      */
     public static final String DECK_BG_DELETE_ACCOUNT = "https://deck.bg/confirm-deletion?token=";
     public static final String DELETION_TEMPLATE = "/templates/user-deletion.html";
+
+    /** The actuator endpoint the deploy reads before a restart: {@code /actuator/maintenance}. */
+    public static final String MAINTENANCE_ENDPOINT = "maintenance";
+    public static final String UP = "UP";
 }

@@ -1,7 +1,9 @@
 package bg.deck.common.service;
 
+import bg.deck.common.repository.MaintenanceStopRepository;
 import bg.deck.common.enums.FriendEventType;
 import bg.deck.common.exception.BadRequestException;
+import bg.deck.common.exception.MaintenanceException;
 import bg.deck.common.exception.NotFoundException;
 import bg.deck.common.model.event.UserDeleted;
 import bg.deck.common.model.response.ChallengeAcceptedResponse;
@@ -37,6 +39,7 @@ class ChallengeServiceTest {
     private final AvailabilityService availability = mock(AvailabilityService.class);
     private final WebSocketService socket = mock(WebSocketService.class);
     private final ChallengeStarter santase = mock(ChallengeStarter.class);
+    private final MaintenanceGate gate = new MaintenanceGate(mock(MaintenanceStopRepository.class));
 
     private ChallengeService challenges;
 
@@ -47,7 +50,7 @@ class ChallengeServiceTest {
         when(friendships.areFriends("petko91", "gosho")).thenReturn(true);
         when(presence.isOnline(any())).thenReturn(true);
         when(presence.playing(any())).thenReturn(Optional.empty());
-        challenges = new ChallengeService(friendships, presence, availability, socket, List.of(santase),
+        challenges = new ChallengeService(friendships, presence, availability, gate, socket, List.of(santase),
                 event -> { }, noTables());
     }
 
@@ -93,6 +96,20 @@ class ChallengeServiceTest {
         assertThat(sentTo("petko91").gameId()).isEqualTo(GAME_ID);
         assertThat(challenges.incomingFor("gosho")).isEmpty();
         assertThrows(NotFoundException.class, () -> challenges.accept("gosho", challenge.id()));
+    }
+
+    @Test
+    @DisplayName("while new games are stopped, accepting is refused and the challenge stays")
+    void acceptingWhileStopped() {
+        ChallengeView challenge = challenges.challenge("petko91", "gosho", "SANTASE");
+        gate.close("admin");
+
+        assertThrows(MaintenanceException.class, () -> challenges.accept("gosho", challenge.id()));
+        verify(santase, never()).startFriendly(any(), any());
+        assertThat(challenges.incomingFor("gosho")).isPresent();
+
+        gate.open("admin");
+        assertThat(challenges.accept("gosho", challenge.id()).gameId()).isEqualTo(GAME_ID);
     }
 
     @Test
