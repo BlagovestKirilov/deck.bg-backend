@@ -318,8 +318,9 @@ letting the time run out three times in a game
 twice the rating, and it is still one loss on their record, while their
 partner is given the win — `BelotStatsService.record`. A table someone
 never came to (`BelotForfeit.NO_SHOW`, from `StartGate`) is not a forfeit:
-the pair that was all there is given the win, and whoever did not come and
-their partner are given nothing — `BelotStatsService.recordNoShow`.
+everyone who came is given the win — a player whose partner stayed away
+too, since that was not their doing — and whoever did not come is given
+nothing — `BelotStatsService.recordNoShow`.
 
 What is shared, deliberately: `JwtAuthenticationFilter`, `SecurityConfig`, the
 STOMP transport, `WebSocketService`, the scheduler and its ShedLock,

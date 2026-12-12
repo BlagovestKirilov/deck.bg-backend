@@ -121,15 +121,14 @@ public class BelotStatsService {
     }
 
     /**
-     * A table someone never came to: each player of the pair that was all
-     * there is given the win, rated pair against pair as any game is. Whoever
-     * did not come, and their partner, are given nothing - no loss, no
-     * change. Nothing for a friendly table, or one closed without a winner.
+     * A table someone never came to: everyone who did come is given the win,
+     * their own pair rated against the other as any game is - a player whose
+     * partner stayed away is not made to pay for it. Whoever did not come is
+     * given nothing - no loss, no change. Nothing for a friendly table.
      */
     @Transactional
     public void recordNoShow(BelotGame game, Set<String> absent) {
-        Team winner = game.getWinnerTeam();
-        if (winner == null || game.isFriendly()) {
+        if (game.isFriendly()) {
             return;
         }
         Map<Seat, BelotPlayerStats> before = new EnumMap<>(Seat.class);
@@ -140,15 +139,20 @@ public class BelotStatsService {
             before.put(seat.getSeat(), belotPlayerStatsRepository.findByUsername(seat.getUsername())
                     .orElseGet(() -> new BelotPlayerStats(seat.getUsername())));
         }
-        double winners = ratingOf(before, winner);
-        double losers = ratingOf(before, winner.opponent());
+        // Both pairs as they stood before anyone's win moved them.
+        Map<Team, Double> pairs = new EnumMap<>(Team.class);
+        for (Team team : Team.values()) {
+            pairs.put(team, ratingOf(before, team));
+        }
 
         for (BelotSeat seat : game.getSeats()) {
             BelotPlayerStats stats = before.get(seat.getSeat());
-            if (stats == null || seat.team() != winner || absent.contains(seat.getUsername())) {
+            if (stats == null || seat.isBot() || absent.contains(seat.getUsername())) {
                 continue;
             }
-            int delta = TeamElo.delta(winners, losers, true, RankLadder.kFactor(stats.getGames()));
+            double ours = pairs.get(seat.team());
+            double theirs = pairs.get(seat.team().opponent());
+            int delta = TeamElo.delta(ours, theirs, true, RankLadder.kFactor(stats.getGames()));
             stats.record(true, delta);
             belotPlayerStatsRepository.save(stats);
             log.info("Belot: {} won table {} that {} did not come to - rating {} (+{})",
