@@ -39,11 +39,11 @@ import bg.deck.common.model.TurnClock;
 public class TablaGameState extends BaseEntity implements TurnClock {
 
     /**
-     * Табла's budget for one turn: 45s to act plus a 10s warning and 3s of
+     * Табла's budget for one turn: 30s to act plus a 10s warning and 3s of
      * slack. A turn here is several taps (roll, move each die, confirm), not
      * one card, so santase's 20s is too short.
      */
-    public static final int TURN_SECONDS = 58;
+    public static final int TURN_SECONDS = 43;
 
     /** Guards against a double-tapped move being applied twice. */
     @Version
