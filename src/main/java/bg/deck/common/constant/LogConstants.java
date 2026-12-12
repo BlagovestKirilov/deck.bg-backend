@@ -8,6 +8,7 @@ public class LogConstants {
     public static final String SUCCESSFUL_LOGIN = "Successfully logged in";
     public static final String REGISTER_EMAIL_TAKEN = "Registration as {} used an address that has an account: its owner was written to instead";
     public static final String SUCCESSFUL_REGISTER = "Successfully registered";
+    public static final String LANGUAGE_CHANGED = "User {} now reads the site in {}";
     public static final String SUCCESSFUL_REFRESH_TOKEN = "Successfully refreshed token";
     public static final String TRY_LOGIN_LOG = "Trying to login account with username {}";
     public static final String SUCCESSFUL_REGISTER_LOG = "Successfully registered user: {}";
@@ -53,6 +54,7 @@ public class LogConstants {
     public static final String SAME_PASSWORD = "Password change failed: new password equals old password for user {}";
     public static final String EMAIL_NOT_CONFIRMED = "Password change failed: email not confirmed for user {}";
     public static final String SERVICE_NOT_AVAILABLE = "Refused: {} is not on offer to {} ({})";
+    public static final String NEW_GAMES_STOPPED = "Refused: new games are stopped for a deploy, {} ({})";
     public static final String LINKS_EXPIRED = "Retired {} expired links: {} password resets, {} email confirmations, {} account deletions. Took {} ms";
     public static final String LINKS_EXPIRED_NONE = "No links had run out. Took {} ms";
     public static final String SCHEDULED_JOB_FAILED = "A scheduled job failed. The schedule carries on.";

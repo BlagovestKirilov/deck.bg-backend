@@ -485,7 +485,8 @@
         "placementGamesRemaining" : 0
       }
     },
-    "role" : "USER"
+    "role" : "USER",
+    "language" : "en"
   },
   "ServiceAvailability" : {
     "code" : "BELOT",
@@ -543,6 +544,30 @@
         "surrendered" : false
       } ]
     } ]
+  },
+  "HealthResponse" : {
+    "status" : "UP"
+  },
+  "MaintenanceResponse" : {
+    "maintenance" : true
+  },
+  "MaintenanceStatus" : {
+    "stopped" : true,
+    "since" : "2026-12-12T21:00:00Z",
+    "playing" : 3,
+    "searching" : 1,
+    "games" : [ {
+      "code" : "SANTASE",
+      "playing" : 3,
+      "searching" : 1
+    } ]
+  },
+  "AdminMaintenanceRequest" : {
+    "readsBack" : {
+      "stopped" : true
+    },
+    "violationsWhenFull" : "[]",
+    "violationsWhenEmpty" : "[stopped:NotNull]"
   },
   "AdminScopeRequest" : {
     "readsBack" : {
@@ -623,10 +648,18 @@
     "readsBack" : {
       "username" : "petko91",
       "password" : "secret12",
-      "email" : "petko@example.com"
+      "email" : "petko@example.com",
+      "language" : "en"
     },
     "violationsWhenFull" : "[]",
     "violationsWhenEmpty" : "[email:NotBlank, password:NotBlank, username:NotBlank]"
+  },
+  "LanguageRequest" : {
+    "readsBack" : {
+      "language" : "en"
+    },
+    "violationsWhenFull" : "[]",
+    "violationsWhenEmpty" : "[language:NotNull]"
   },
   "UserDeletionRequest" : {
     "readsBack" : {

@@ -177,3 +177,19 @@ databaseChangeLog:
   # Which sessions of an account still count.
   - include:
       file: db/changelog/changes/054-users-token-version.yaml
+
+  # The site closed for an update, kept through the restart. A new table.
+  - include:
+      file: db/changelog/changes/055-maintenance-stop.yaml
+
+  # Every closing kept, with who opened it and when. Columns added only.
+  - include:
+      file: db/changelog/changes/056-maintenance-history.yaml
+
+  # How long each closing lasted, in seconds. One column added.
+  - include:
+      file: db/changelog/changes/057-maintenance-closed-seconds.yaml
+
+  # The language each account reads the site in. One column added.
+  - include:
+      file: db/changelog/changes/058-user-language.yaml

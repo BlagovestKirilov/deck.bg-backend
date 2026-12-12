@@ -1,5 +1,6 @@
 package bg.deck.common.model.response;
 
+import bg.deck.common.enums.Language;
 import bg.deck.common.model.dto.GameStatsDTO;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -26,6 +27,9 @@ public record ProfileResponse(
         Map<String, GameStatsDTO> stats,
 
         /** USER or ADMIN: whether the client offers the admin page. */
-        String role
+        String role,
+
+        /** "bg" or "en": the language the client shows this account. */
+        Language language
 ) {
 }

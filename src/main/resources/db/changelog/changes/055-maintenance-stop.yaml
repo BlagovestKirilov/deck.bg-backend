@@ -1,0 +1,41 @@
+databaseChangeLog:
+  # The site closed for an update: no sign-in, registration, password reset or
+  # new game. A row means closed, and stays through the restart it was made
+  # for: the site opens again only when an admin says so, and deleting the
+  # row is how they do. At most one row.
+  # A new table only - nothing that exists is changed.
+  - changeSet:
+      id: 055-maintenance-stop
+      author: Blagovest Kirilov
+      comment: public.maintenance_stop, the site closed for an update until an admin opens it
+      changes:
+        - createTable:
+            schemaName: public
+            tableName: maintenance_stop
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: maintenance_stop_pkey
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: stopped_by
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            schemaName: public
+            tableName: maintenance_stop

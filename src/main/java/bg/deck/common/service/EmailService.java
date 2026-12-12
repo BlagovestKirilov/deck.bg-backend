@@ -4,7 +4,9 @@ import bg.deck.common.config.TemplateLoader;
 import bg.deck.common.constant.LogConstants;
 import bg.deck.common.util.EmailMask;
 import bg.deck.common.model.EmailConfirmation;
+import bg.deck.common.enums.Language;
 import bg.deck.common.model.ForgotPassword;
+import bg.deck.common.model.User;
 import bg.deck.common.model.UserDeletion;
 import bg.deck.common.model.event.OutgoingEmail;
 import jakarta.mail.MessagingException;
@@ -14,6 +16,7 @@ import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.MessageSource;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -25,24 +28,32 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static bg.deck.common.constant.Constants.DECK_BG_CONFIRM_EMAIL;
 import static bg.deck.common.constant.Constants.DECK_BG_DELETE_ACCOUNT;
 import static bg.deck.common.constant.Constants.DECK_BG_EMAIL;
-import static bg.deck.common.constant.Constants.DECK_BG_EMAIL_SUBJECT;
 import static bg.deck.common.constant.Constants.DECK_BG_FORGOT_PASSWORD;
 import static bg.deck.common.constant.Constants.DECK_BG_PERSONAL;
-import static bg.deck.common.constant.Constants.DELETION_SUBJECT;
 import static bg.deck.common.constant.Constants.DELETION_TEMPLATE;
+import static bg.deck.common.constant.Constants.EMAIL_CONFIRM;
 import static bg.deck.common.constant.Constants.EMAIL_CONFIRMATION_LINK;
 import static bg.deck.common.constant.Constants.EMAIL_CONFIRMATION_TEMPLATE;
+import static bg.deck.common.constant.Constants.EMAIL_DELETE;
+import static bg.deck.common.constant.Constants.EMAIL_RESET;
+import static bg.deck.common.constant.Constants.EMAIL_SUBJECT_KEY;
 import static bg.deck.common.constant.Constants.EMAIL_USERNAME;
 import static bg.deck.common.constant.Constants.EMAIL_CONFIRMATION_VALIDITY;
 import static bg.deck.common.constant.Constants.EMAIL_VALIDITY;
-import static bg.deck.common.constant.Constants.FORGOT_PASSWORD_SUBJECT;
 import static bg.deck.common.constant.Constants.FORGOT_PASSWORD_TEMPLATE;
 import static bg.deck.common.constant.Constants.LINK_VALIDITY;
 import static bg.deck.common.constant.Constants.MAIL_EXECUTOR;
+import static bg.deck.common.constant.Constants.PLURAL_ONE;
+import static bg.deck.common.constant.Constants.PLURAL_OTHER;
+import static bg.deck.common.constant.Constants.VALIDITY_HOURS;
+import static bg.deck.common.constant.Constants.VALIDITY_MINUTES;
 
 /**
  * Sends the account emails — confirmation, new password, deletion — without
@@ -56,6 +67,11 @@ import static bg.deck.common.constant.Constants.MAIL_EXECUTOR;
  * mailed for a token that was then rolled back; a caller with no transaction
  * has nothing to wait for, and the email goes at once. A failure is logged —
  * there is no request left to fail — and the person can ask again.
+ *
+ * <p>In the account's own language. A template holds no words, only keys —
+ * {@code {{email.confirm.title}}} — filled in from
+ * {@code i18n/messages*.properties}; then the username, the link and how long
+ * it lasts, which the texts may carry as well.
  */
 @Log4j2
 @RequiredArgsConstructor
@@ -65,17 +81,50 @@ public class EmailService {
     private final JavaMailSender javaMailSender;
     private final TemplateLoader templateLoader;
     private final ApplicationEventPublisher events;
+    private final MessageSource messages;
+
+    /** A key in a template: lower case and dots, unlike {{USERNAME}} and the rest. */
+    private static final Pattern TEXT_KEY = Pattern.compile("\\{\\{([a-z][a-z.-]*)}}");
 
     public void sendConfirmationEmail(EmailConfirmation emailConfirmation) {
-        queue(emailConfirmation.getUser().getEmail(), DECK_BG_EMAIL_SUBJECT, buildConfirmationBody(emailConfirmation));
+        User user = emailConfirmation.getUser();
+        String link = DECK_BG_CONFIRM_EMAIL + emailConfirmation.getConfirmationToken();
+        send(user, EMAIL_CONFIRM, EMAIL_CONFIRMATION_TEMPLATE, link, EMAIL_CONFIRMATION_VALIDITY);
     }
 
     public void sendForgotPasswordEmail(ForgotPassword forgotPassword) {
-        queue(forgotPassword.getUser().getEmail(), FORGOT_PASSWORD_SUBJECT, buildForgotPasswordBody(forgotPassword));
+        String link = DECK_BG_FORGOT_PASSWORD + forgotPassword.getForgotPasswordToken();
+        send(forgotPassword.getUser(), EMAIL_RESET, FORGOT_PASSWORD_TEMPLATE, link, LINK_VALIDITY);
     }
 
     public void sendDeletionEmail(UserDeletion userDeletion) {
-        queue(userDeletion.getUser().getEmail(), DELETION_SUBJECT, buildDeletionBody(userDeletion));
+        String link = DECK_BG_DELETE_ACCOUNT + userDeletion.getUserDeletionToken();
+        send(userDeletion.getUser(), EMAIL_DELETE, DELETION_TEMPLATE, link, LINK_VALIDITY);
+    }
+
+    private void send(User user, String kind, String templatePath, String link, Duration validity) {
+        Locale locale = localeOf(user);
+        String subject = messages.getMessage(kind + EMAIL_SUBJECT_KEY, null, locale);
+        String html = fillTexts(templateLoader.load(templatePath), locale)
+                .replace(EMAIL_USERNAME, user.getUsername())
+                .replace(EMAIL_VALIDITY, inWords(validity, locale))
+                .replace(EMAIL_CONFIRMATION_LINK, link);
+        queue(user.getEmail(), subject, html);
+    }
+
+    /** An account from before languages, or one built without one, reads Bulgarian. */
+    private static Locale localeOf(User user) {
+        return (user.getLanguage() == null ? Language.BG : user.getLanguage()).locale();
+    }
+
+    private String fillTexts(String template, Locale locale) {
+        Matcher key = TEXT_KEY.matcher(template);
+        StringBuilder out = new StringBuilder(template.length());
+        while (key.find()) {
+            key.appendReplacement(out, Matcher.quoteReplacement(messages.getMessage(key.group(1), null, locale)));
+        }
+        key.appendTail(out);
+        return out.toString();
     }
 
     private void queue(String to, String subject, String html) {
@@ -118,41 +167,15 @@ public class EmailService {
         return new InternetAddress(DECK_BG_PERSONAL + " <" + DECK_BG_EMAIL + ">");
     }
 
-    private String buildConfirmationBody(EmailConfirmation emailConfirmation) {
-        String link = DECK_BG_CONFIRM_EMAIL + emailConfirmation.getConfirmationToken();
-        return buildEmailBody(EMAIL_CONFIRMATION_TEMPLATE, emailConfirmation.getUser().getUsername(), link,
-                EMAIL_CONFIRMATION_VALIDITY);
-    }
-
-    private String buildForgotPasswordBody(ForgotPassword forgotPassword) {
-        String link = DECK_BG_FORGOT_PASSWORD + forgotPassword.getForgotPasswordToken();
-        return buildEmailBody(FORGOT_PASSWORD_TEMPLATE, forgotPassword.getUser().getUsername(), link, LINK_VALIDITY);
-    }
-
-    private String buildDeletionBody(UserDeletion userDeletion) {
-        String link = DECK_BG_DELETE_ACCOUNT + userDeletion.getUserDeletionToken();
-        return buildEmailBody(DELETION_TEMPLATE, userDeletion.getUser().getUsername(), link, LINK_VALIDITY);
-    }
-
-    private String buildEmailBody(String templatePath, String username, String link, Duration validity) {
-        String template = templateLoader.load(templatePath);
-        return template
-                .replace(EMAIL_USERNAME, username)
-                .replace(EMAIL_VALIDITY, inWords(validity))
-                .replace(EMAIL_CONFIRMATION_LINK, link);
-    }
-
     /**
-     * How long the link lasts, in Bulgarian, taken from the same constant the
-     * server checks against — so the email cannot promise one thing while the
-     * server does another.
+     * How long the link lasts, in the reader's language, taken from the same
+     * constant the server checks against — so the email cannot promise one
+     * thing while the server does another. Both languages say "one" for 1 alone.
      */
-    static String inWords(Duration validity) {
-        if (validity.toMinutes() < 60) {
-            long minutes = validity.toMinutes();
-            return minutes + (minutes == 1 ? " минута" : " минути");
-        }
-        long hours = validity.toHours();
-        return hours + (hours == 1 ? " час" : " часа");
+    String inWords(Duration validity, Locale locale) {
+        boolean minutes = validity.toMinutes() < 60;
+        long amount = minutes ? validity.toMinutes() : validity.toHours();
+        String key = (minutes ? VALIDITY_MINUTES : VALIDITY_HOURS) + (amount == 1 ? PLURAL_ONE : PLURAL_OTHER);
+        return messages.getMessage(key, new Object[]{String.valueOf(amount)}, locale);
     }
 }

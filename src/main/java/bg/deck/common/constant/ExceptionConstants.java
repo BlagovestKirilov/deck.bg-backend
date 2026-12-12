@@ -64,6 +64,11 @@ public class ExceptionConstants {
     public static final String EMAIL_NOT_CONFIRMED = "Email %s is not confirmed.";
     public static final String PLAYER_SURRENDERED_DUE_TO_INACTIVITY = "Player surrendered due to repeated inactivity.";
     public static final String TYPE_MISMATCH_TITLE = "Invalid parameter";
+    public static final String UNREADABLE_BODY_TITLE = "Malformed request body";
     public static final String PARAMETER_TYPE_MISMATCH = "Parameter '%s' must be of type %s";
     public static final String UNKNOWN = "unknown";
+    public static final String SITE_CLOSED =
+            "Правим профилактика на DECK.bg. Опитай отново след няколко минути.";
+    public static final String NEW_GAMES_STOPPED =
+            "Правим профилактика на DECK.bg. Започнатите игри продължават, а нова ще можеш да започнеш след няколко минути.";
 }

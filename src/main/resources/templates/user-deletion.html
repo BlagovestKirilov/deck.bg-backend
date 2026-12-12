@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bg" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="{{email.lang}}" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,7 +26,7 @@
 
 <!-- The line the inbox shows under the subject. -->
 <div style="display:none; max-height:0; overflow:hidden; mso-hide:all; font-size:1px; line-height:1px; color:#16432a; opacity:0;">
-    Потвърди, че искаш да изтриеш профила си в&nbsp;DECK.bg.
+    {{email.delete.preview}}
 </div>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#16432a" style="background-color:#16432a;">
@@ -42,11 +42,11 @@
 
 
                         <h1 class="title" style="margin:0; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight:700; font-size:26px; line-height:120%; letter-spacing:-0.2px; color:#1d1b18; text-align:center;">
-                            Изтриване на профила
+                            {{email.delete.title}}
                         </h1>
 
                         <p style="margin:12px 0 0; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:17px; line-height:150%; color:#4a453d; text-align:center;">
-                            Здравей, <strong style="font-weight:700; color:#1d1b18;">{{USERNAME}}</strong>! Получихме заявка за изтриване на профила ти в&nbsp;DECK.bg. Изтриването е окончателно: профилът и всичко, свързано с него, не могат да бъдат върнати.
+                            {{email.hello}} <strong style="font-weight:700; color:#1d1b18;">{{USERNAME}}</strong>! {{email.delete.lead}}
                         </p>
 
                         <!-- A coloured cell behind the link, so the button is a
@@ -58,7 +58,7 @@
                                     <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                                         <tr>
                                             <td bgcolor="#b4232c" align="center" style="background-color:#b4232c; border-radius:10px;">
-                                                <a href="{{CONFIRMATION_LINK}}" style="display:block; padding:16px 30px; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:17px; font-weight:700; line-height:120%; color:#faf8f3; text-decoration:none; border-radius:10px;">Продължи към изтриването</a>
+                                                <a href="{{CONFIRMATION_LINK}}" style="display:block; padding:16px 30px; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:17px; font-weight:700; line-height:120%; color:#faf8f3; text-decoration:none; border-radius:10px;">{{email.delete.button}}</a>
                                             </td>
                                         </tr>
                                     </table>
@@ -73,13 +73,13 @@
                         </table>
 
                         <p style="margin:20px 0 0; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:14px; line-height:155%; color:#6b655b; text-align:center;">
-                            Ако бутонът не се отваря, копирай този линк в браузъра:
+                            {{email.copy-link}}
                         </p>
                         <p style="margin:6px 0 0; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:14px; line-height:155%; word-break:break-all; text-align:center;">
                             <a href="{{CONFIRMATION_LINK}}" style="color:#155235; word-break:break-all;">{{CONFIRMATION_LINK}}</a>
                         </p>
                         <p style="margin:16px 0 0; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:14px; line-height:155%; color:#6b655b; text-align:center;">
-                            Линкът важи {{VALIDITY}}. Ако поискаш нов, този спира да важи — работи само последният имейл. Ако заявката не е твоя, пренебрегни този имейл. Профилът ти остава активен.
+                            {{email.delete.validity}}
                         </p>
 
 
@@ -88,7 +88,7 @@
 
                 <tr>
                     <td align="center" style="padding:18px 8px 0; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; font-size:14px; line-height:150%; color:#a9c2b0;">
-                        Сантасе и табла онлайн<br>
+                        {{email.footer}}<br>
                         <a href="https://deck.bg" style="color:#eef3ef; font-weight:700; text-decoration:none;">deck.bg</a>
                     </td>
                 </tr>

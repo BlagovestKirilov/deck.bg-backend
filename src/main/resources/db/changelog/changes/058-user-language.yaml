@@ -1,0 +1,32 @@
+databaseChangeLog:
+  # The language each account reads the site in. One column added to users,
+  # NOT NULL with a default, so every account there already is reads 'BG' -
+  # what the site has always been - and nothing else is touched.
+  - changeSet:
+      id: 058-user-language
+      author: Blagovest Kirilov
+      comment: public.users.language, the language the site speaks to the account in
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: users
+            columns:
+              - column:
+                  name: language
+                  type: VARCHAR(2)
+                  defaultValue: BG
+                  constraints:
+                    nullable: false
+        - sql:
+            dbms: postgresql
+            sql: ALTER TABLE public.users ADD CONSTRAINT users_language_check CHECK (language IN ('BG', 'EN'))
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_language_check
+        - dropColumn:
+            schemaName: public
+            tableName: users
+            columns:
+              - column:
+                  name: language

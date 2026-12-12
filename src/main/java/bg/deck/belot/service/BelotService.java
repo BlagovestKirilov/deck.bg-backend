@@ -267,7 +267,7 @@ public class BelotService {
     /**
      * A new table waits for the people at it - the computers are not waited
      * for - and starts once they are all there. One who has not come by
-     * then loses it for their pair: {@link #finishByNoShow}.
+     * then ends it before it begins: {@link #finishByNoShow}.
      */
     private void holdStart(BelotGame table) {
         UUID tableId = table.getId();
@@ -397,10 +397,10 @@ public class BelotService {
 
     /**
      * Someone did not come to a new table in time: it ends before its first
-     * cut. A pair missing a player loses to the pair that is all there; the
-     * players of the winning pair are given the win, and nobody else is
-     * given anything ({@link BelotStatsService#recordNoShow}). With someone
-     * missing from both pairs the table is closed without a result.
+     * cut. Everyone who came is given the win, a player whose partner stayed
+     * away too, and whoever did not come is given nothing
+     * ({@link BelotStatsService#recordNoShow}). The table's winner is the
+     * pair that was all there, or none when both pairs were short.
      */
     @Transactional
     public void finishByNoShow(UUID tableId, Set<String> absent) {

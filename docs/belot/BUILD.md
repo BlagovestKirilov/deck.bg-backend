@@ -132,7 +132,7 @@ forgive.
 - [x] Per-player views — one `BelotStateResponse` per seat on `/topic/belot/{gameId}/{username}`, carrying that seat’s hand and the calls it may make. `BelotViewTest` checks no other seat’s cards appear in it.
 - [x] Provably fair dealing: the hash is committed when the table opens and travels in every view; hands are derived from seed + deal number and stored nowhere. The reveal at the end comes with the game’s finish.
 - [x] Inactivity: own timer (`BelotTurnTimer` — one per table, set to the deadline after each change commits, acting on a virtual thread; set again for every live table at startup), own timeout
-      (`deck.belot.turn-timeout`, 30s). The table does not pause, or one person
+      (`deck.belot.turn-timeout`, 20s). The table does not pause, or one person
       could hold three hostage: it takes the least consequential legal action
       for whoever ran out — a pass while bidding, the first legal card while
       playing — and counts it against them (`belot.seat.missed_turns`, migration

@@ -72,7 +72,20 @@ public class Constants {
      * way out. Same name as the startup banner.
      */
     public static final String DECK_BG_PERSONAL = "DECK BG";
-    public static final String DECK_BG_EMAIL_SUBJECT = "Потвърди своя профил в DECK.bg";
+    /**
+     * The three account emails, each named by the start of its keys in
+     * {@code i18n/messages*.properties}: {@code email.confirm.subject} and so on.
+     */
+    public static final String EMAIL_CONFIRM = "email.confirm";
+    public static final String EMAIL_RESET = "email.reset";
+    public static final String EMAIL_DELETE = "email.delete";
+    public static final String EMAIL_SUBJECT_KEY = ".subject";
+    /** Where the email texts live: i18n/messages.properties, i18n/messages_en.properties. */
+    public static final String MESSAGES_BASENAME = "i18n/messages";
+    public static final String VALIDITY_MINUTES = "validity.minutes.";
+    public static final String VALIDITY_HOURS = "validity.hours.";
+    public static final String PLURAL_ONE = "one";
+    public static final String PLURAL_OTHER = "other";
     /** The one thread account emails are sent on, so they leave in order. */
     public static final String MAIL_EXECUTOR = "mailExecutor";
     /**
@@ -96,10 +109,8 @@ public class Constants {
     public static final String ADMIN = "ADMIN";
     public static final String PROD = "prod";
     public static final String CF_CONNECTING_IP = "CF-Connecting-IP";
-    public static final String FORGOT_PASSWORD_SUBJECT = "Нова парола за DECK.bg";
     public static final String DECK_BG_FORGOT_PASSWORD = "https://deck.bg/reset-password?token=";
     public static final String FORGOT_PASSWORD_TEMPLATE = "/templates/forgot-password.html";
-    public static final String DELETION_SUBJECT = "Изтриване на профила в DECK.bg";
     /**
      * The deletion link goes to a page on the site, which asks the person to
      * confirm and then POSTs the token. It used to point straight at the API
@@ -109,4 +120,8 @@ public class Constants {
      */
     public static final String DECK_BG_DELETE_ACCOUNT = "https://deck.bg/confirm-deletion?token=";
     public static final String DELETION_TEMPLATE = "/templates/user-deletion.html";
+
+    /** The actuator endpoint the deploy reads before a restart: {@code /actuator/maintenance}. */
+    public static final String MAINTENANCE_ENDPOINT = "maintenance";
+    public static final String UP = "UP";
 }

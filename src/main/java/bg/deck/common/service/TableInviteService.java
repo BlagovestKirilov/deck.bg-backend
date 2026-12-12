@@ -57,6 +57,7 @@ public class TableInviteService {
     private final FriendshipService friendshipService;
     private final PresenceService presenceService;
     private final AvailabilityService availabilityService;
+    private final MaintenanceGate maintenanceGate;
     private final WebSocketService webSocketService;
     private final ChallengeService challengeService;
     private final List<TableStarter> starters;
@@ -99,6 +100,9 @@ public class TableInviteService {
 
     /** Takes the seat this player was asked to; the last one to do so starts the game. */
     public synchronized void accept(String me, UUID id) {
+        // Before the seat is taken: the table stays as it was, to be finished
+        // once games may start again.
+        maintenanceGate.requireOpen();
         TableInviteView table = require(id);
         TableSeatView seat = seatOf(table, me)
                 .filter(taken -> taken.status() == TableSeatStatus.INVITED)

@@ -33,6 +33,11 @@ import bg.deck.santase.model.dto.CardDTO;
 import bg.deck.santase.model.request.CardRequest;
 import bg.deck.common.model.request.AdminScopeRequest;
 import bg.deck.common.model.request.AdminServiceRequest;
+import bg.deck.common.model.request.AdminMaintenanceRequest;
+import bg.deck.common.model.response.MaintenanceStatus;
+import bg.deck.common.model.response.HealthResponse;
+import bg.deck.common.model.response.MaintenanceResponse;
+import bg.deck.common.model.dto.MaintenanceGameCount;
 import bg.deck.common.model.request.ChangeForgottenPasswordRequest;
 import bg.deck.common.model.request.ChangePasswordRequest;
 import bg.deck.common.model.request.ConfirmDeletionRequest;
@@ -40,6 +45,7 @@ import bg.deck.common.model.request.ForgotPasswordEmailRequest;
 import bg.deck.common.model.request.LoginRequest;
 import bg.deck.tabla.model.request.MoveRequest;
 import bg.deck.common.model.request.RefreshRequest;
+import bg.deck.common.model.request.LanguageRequest;
 import bg.deck.common.model.request.RegisterRequest;
 import bg.deck.common.model.request.UserDeletionRequest;
 import bg.deck.common.model.response.AuthResponse;
@@ -61,6 +67,7 @@ import bg.deck.common.model.response.AdminPlayerDetail;
 import bg.deck.common.model.response.AdminPlayerPage;
 import bg.deck.common.model.response.AdminPlayerRow;
 import bg.deck.common.model.response.ProfileResponse;
+import bg.deck.common.enums.Language;
 import bg.deck.common.model.response.ReactionResponse;
 import bg.deck.common.model.response.ChallengeAcceptedResponse;
 import bg.deck.common.model.response.ChallengeView;
@@ -311,6 +318,10 @@ class WireFormatSnapshotTest {
                 ID,
                 List.of(new AdminGameRow(ID, Instant.parse("2026-09-27T10:15:00Z"), List.of("ninja2011"),
                         true, false))))));
+        out.put("HealthResponse", new HealthResponse("UP"));
+        out.put("MaintenanceResponse", new MaintenanceResponse(true));
+        out.put("MaintenanceStatus", new MaintenanceStatus(true, Instant.parse("2026-12-12T21:00:00Z"), 3, 1,
+                List.of(new MaintenanceGameCount("SANTASE", 3, 1))));
 
         return out;
     }
@@ -323,6 +334,7 @@ class WireFormatSnapshotTest {
                 .emailConfirmed(true)
                 .stats(Map.of("SANTASE", stats))
                 .role("USER")
+                .language(Language.EN)
                 .build();
     }
 
@@ -335,6 +347,7 @@ class WireFormatSnapshotTest {
      */
     private Map<String, JsonNode> requests() {
         Map<String, JsonNode> out = new LinkedHashMap<>();
+        read(out, AdminMaintenanceRequest.class, "{\"stopped\":true}");
         read(out, AdminScopeRequest.class, "{\"scope\":\"BETA\"}");
         read(out, AdminServiceRequest.class, "{\"state\":\"OFF\",\"requiredScope\":\"BETA\"}");
         read(out, CardRequest.class, "{\"cardId\":\"" + ID + "\"}");
@@ -345,7 +358,8 @@ class WireFormatSnapshotTest {
         read(out, LoginRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\"}");
         read(out, MoveRequest.class, "{\"from\":24,\"die\":6}");
         read(out, RefreshRequest.class, "{\"refreshToken\":\"refresh\"}");
-        read(out, RegisterRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\",\"email\":\"petko@example.com\"}");
+        read(out, RegisterRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\",\"email\":\"petko@example.com\",\"language\":\"en\"}");
+        read(out, LanguageRequest.class, "{\"language\":\"en\"}");
         read(out, UserDeletionRequest.class, "{\"password\":\"secret12\"}");
         read(out, BelotBidRequest.class, "{\"kind\":\"BID\",\"contract\":\"ALL_TRUMPS\"}");
         read(out, BelotPlayRequest.class,

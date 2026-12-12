@@ -24,7 +24,7 @@ import java.time.Duration;
  */
 @ConfigurationProperties(prefix = "deck.belot")
 public record BelotProperties(
-        @DefaultValue("PT30S") Duration turnTimeout,
+        @DefaultValue("PT20S") Duration turnTimeout,
         @DefaultValue("PT1.6S") Duration trickPause,
         @DefaultValue("PT8S") Duration cutTimeout,
         @DefaultValue("PT3S") Duration dealPause,

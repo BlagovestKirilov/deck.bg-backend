@@ -1,9 +1,25 @@
 name: Build and Deploy to EC2 (Ubuntu 22 + Java 25)
 
+# Started by hand only, from GitHub > Actions > Run workflow, on master. A
+# merge no longer goes live by itself: real people are playing, so the moment
+# of the restart is chosen - after the site is closed on the admin page
+# (Обновяване) and the ones being played have finished.
 on:
-  push:
-    branches:
-      - master  # Trigger on push to master branch
+  workflow_dispatch:
+    inputs:
+      skip_wait:
+        description: "Restart without waiting for live games (emergency fix, or a backend without /actuator/maintenance)"
+        type: boolean
+        default: false
+      wait_minutes:
+        description: "How long to wait for live games to finish"
+        type: number
+        default: 20
+
+# Two deploys never overlap.
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
 
 # The default GITHUB_TOKEN is write-all on older repositories. Nothing here
 # writes to the repository, so it is read-only: a compromised action in this
@@ -43,6 +59,55 @@ jobs:
 
       - name: Push image to Docker Hub
         run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/santase_backend:latest
+
+      # Before anything on the server changes. The site must already be
+      # closed on the admin page; this waits for the games still being played
+      # to finish, so the restart cuts nobody off. A game that outlasts the
+      # wait stops the deploy: run it again later, or with skip_wait.
+      - name: Wait for live games to finish
+        if: ${{ !inputs.skip_wait }}
+        uses: appleboy/ssh-action@v1.2.1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_KEY }}
+          command_timeout: 45m
+          script: |
+            set -e
+            # Same probe as the health check below: from inside the docker
+            # network, on the management port nginx never forwards.
+            probe() {
+              docker run --rm --network app_santase_network curlimages/curl:latest \
+                -s -H "Host: localhost" --max-time 5 \
+                http://santase_backend:8081/actuator/maintenance 2>/dev/null || true
+            }
+            # The first number of each name is the total; the per-game
+            # counts come after it.
+            field() { echo "$1" | grep -o "\"$2\":[a-z0-9]*" | head -1 | cut -d: -f2; }
+
+            status=$(probe)
+            if ! echo "$status" | grep -q '"stopped"'; then
+              echo "WARNING: the running backend does not report live games (down, or older than this check). Not waiting."
+              exit 0
+            fi
+            if [ "$(field "$status" stopped)" != "true" ]; then
+              echo "FATAL: the site is not closed. Admin page > Обновяване > Затвори сайта, then run this again."
+              exit 1
+            fi
+
+            minutes=${{ inputs.wait_minutes }}
+            for i in $(seq 1 $((minutes * 4))); do
+              status=$(probe)
+              playing=$(field "$status" playing)
+              if [ "$playing" = "0" ]; then
+                echo "No live games. Deploying."
+                exit 0
+              fi
+              echo "$(date +%H:%M:%S) live games: ${playing:-?}"
+              sleep 15
+            done
+            echo "FATAL: games still being played after ${minutes} min. Run again later, or with skip_wait."
+            exit 1
 
       - name: Copy docker-compose.yml to EC2
         # A released tag, not @master: that tag moves, and whatever it moves

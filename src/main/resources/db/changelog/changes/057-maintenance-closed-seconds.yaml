@@ -1,0 +1,29 @@
+databaseChangeLog:
+  # How long the site was closed, in seconds: opened_at - created_at, written
+  # when it is opened again; null while it is still closed.
+  # One column added; closings already opened get theirs from their own two
+  # times. Nothing else is touched.
+  - changeSet:
+      id: 057-maintenance-closed-seconds
+      author: Blagovest Kirilov
+      comment: public.maintenance_stop.closed_seconds, how long each closing lasted
+      changes:
+        - addColumn:
+            schemaName: public
+            tableName: maintenance_stop
+            columns:
+              - column:
+                  name: closed_seconds
+                  type: BIGINT
+        - sql:
+            sql: >-
+              UPDATE public.maintenance_stop
+              SET closed_seconds = CAST(EXTRACT(EPOCH FROM (opened_at - created_at)) AS BIGINT)
+              WHERE opened_at IS NOT NULL AND closed_seconds IS NULL
+      rollback:
+        - dropColumn:
+            schemaName: public
+            tableName: maintenance_stop
+            columns:
+              - column:
+                  name: closed_seconds

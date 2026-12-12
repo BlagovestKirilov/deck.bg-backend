@@ -6,7 +6,10 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import bg.deck.common.service.SiteAccessService;
 import bg.deck.common.service.UserAccountService;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
@@ -15,9 +18,11 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import static bg.deck.common.constant.Constants.ADMIN;
 import static bg.deck.common.constant.Constants.USER;
@@ -29,7 +34,7 @@ import static bg.deck.common.constant.ExceptionConstants.INVALID_TOKEN;
  *
  * <p>Both are written here rather than in separate classes so the one
  * difference is visible side by side. Everything they share lives in
- * {@link #shared(HttpSecurity)} and is written once — a copy that drifts is a
+ * {@link #shared(HttpSecurity, HandlerExceptionResolver)} and is written once — a copy that drifts is a
  * hole in one environment that does not show up in the other.
  */
 @RequiredArgsConstructor
@@ -39,6 +44,9 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final UserAccountService userAccountService;
+    // Asked lazily: it reaches every game's services, which need not exist
+    // yet while the filter chain is being built.
+    private final ObjectProvider<SiteAccessService> siteAccess;
 
     /**
      * Local development: CORS allowed.
@@ -52,8 +60,9 @@ public class SecurityConfig {
     @Bean
     @Profile("dev")
     public SecurityFilterChain devSecurityFilterChain(HttpSecurity http,
+                                                      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
                                                       CorsConfigurationSource corsConfigurationSource) {
-        return shared(http)
+        return shared(http, resolver)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .build();
     }
@@ -78,8 +87,9 @@ public class SecurityConfig {
      */
     @Bean
     @Profile("!dev")
-    public SecurityFilterChain prodSecurityFilterChain(HttpSecurity http) {
-        return shared(http)
+    public SecurityFilterChain prodSecurityFilterChain(HttpSecurity http,
+                                                       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
+        return shared(http, resolver)
                 .cors(AbstractHttpConfigurer::disable)
                 .build();
     }
@@ -95,12 +105,20 @@ public class SecurityConfig {
      * that way, CSRF protection has to come back, or {@code SameSite=Strict}
      * has to take its place.
      */
-    private HttpSecurity shared(HttpSecurity http) {
+    /**
+     * The resolver is the one {@code GlobalExceptionHandler} is reached through,
+     * so a refusal from {@link MaintenanceFilter} has the same body as one
+     * from a controller.
+     */
+    private HttpSecurity shared(HttpSecurity http, HandlerExceptionResolver resolver) {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
+                        // Is the server up, has an admin closed the site - asked
+                        // before anything is shown, signed in or not.
+                        .requestMatchers("/health", "/maintenance").permitAll()
                         // Liveness for the deploy, and nothing else: only
                         // health is exposed, and it answers UP or DOWN without
                         // saying anything about why.
@@ -109,6 +127,9 @@ public class SecurityConfig {
                         // are served on in prod is not: it is published to the
                         // server's own 127.0.0.1 and nginx never forwards it.
                         .requestMatchers("/actuator/prometheus").permitAll()
+                        // What the deploy reads before a restart, on the same
+                        // unforwarded port: read only, counts and a flag.
+                        .requestMatchers("/actuator/maintenance").permitAll()
                         // An admin is a player too.
                         .requestMatchers("/santase/**").hasAnyRole(USER, ADMIN)
                         .requestMatchers("/tabla/**").hasAnyRole(USER, ADMIN)
@@ -131,7 +152,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorized()))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new MaintenanceFilter(siteAccess, resolver), AuthorizationFilter.class);
     }
 
     /**

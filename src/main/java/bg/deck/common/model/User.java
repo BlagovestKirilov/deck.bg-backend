@@ -1,5 +1,6 @@
 package bg.deck.common.model;
 
+import bg.deck.common.enums.Language;
 import bg.deck.common.enums.Scope;
 import bg.deck.common.model.base.BaseUser;
 import jakarta.persistence.Column;
@@ -53,4 +54,13 @@ public class User extends BaseUser {
      */
     @Column(name = "token_version", nullable = false)
     private int tokenVersion;
+
+    /**
+     * The language the site and its emails speak to this account in. Set at
+     * registration from what the person had picked, changed from the profile.
+     * Initialised here for the same reason as {@link #scope}.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 2)
+    private Language language = Language.BG;
 }

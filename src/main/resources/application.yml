@@ -52,7 +52,7 @@ deck:
   # Belot. Defaults also live in BelotProperties.
   belot:
     # How long a seat may think before the table acts for them.
-    turn-timeout: PT30S
+    turn-timeout: PT20S
     # How long a finished trick stays out before the next can be led. The
     # client shows it held and then swept to whoever took it in this time;
     # a lead inside it would pull the trick off every other screen before
@@ -79,7 +79,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: health,prometheus,maintenance
   endpoint:
     health:
       show-details: never
