@@ -16,6 +16,9 @@ import bg.deck.belot.enums.Team;
  * @param missedTurns how many times the table has had to play for them this
  *                    game; the third gives the game away
  * @param bot         the computer plays this seat: marked at the table
+ * @param wantsComputers waiting for a fourth, this player has said yes to
+ *                    computers in the free seats; filled once all have
  */
-public record BelotSeatView(Seat seat, Team team, String username, int cardsLeft, int missedTurns, boolean bot) {
+public record BelotSeatView(Seat seat, Team team, String username, int cardsLeft, int missedTurns, boolean bot,
+                            boolean wantsComputers) {
 }

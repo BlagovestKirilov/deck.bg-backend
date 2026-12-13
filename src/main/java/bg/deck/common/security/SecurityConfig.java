@@ -25,6 +25,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import static bg.deck.common.constant.Constants.ADMIN;
+import static bg.deck.common.constant.Constants.GUEST;
 import static bg.deck.common.constant.Constants.USER;
 import static bg.deck.common.constant.ExceptionConstants.INVALID_TOKEN;
 
@@ -130,10 +131,19 @@ public class SecurityConfig {
                         // What the deploy reads before a restart, on the same
                         // unforwarded port: read only, counts and a flag.
                         .requestMatchers("/actuator/maintenance").permitAll()
+                        // A guest plays the computer and nothing else: never a
+                        // search for people, nor belot's record. The rest of a
+                        // game's endpoints act on the caller's own table, and a
+                        // guest's tables have only the computer at them; a
+                        // ranked or filled game against it is refused in the
+                        // controllers (GuestNotAllowedException).
+                        .requestMatchers("/santase/search", "/santase/cancel-search",
+                                "/tabla/search", "/tabla/cancel-search",
+                                "/belot/search", "/belot/profile").hasAnyRole(USER, ADMIN)
                         // An admin is a player too.
-                        .requestMatchers("/santase/**").hasAnyRole(USER, ADMIN)
-                        .requestMatchers("/tabla/**").hasAnyRole(USER, ADMIN)
-                        .requestMatchers("/belot/**").hasAnyRole(USER, ADMIN)
+                        .requestMatchers("/santase/**").hasAnyRole(USER, ADMIN, GUEST)
+                        .requestMatchers("/tabla/**").hasAnyRole(USER, ADMIN, GUEST)
+                        .requestMatchers("/belot/**").hasAnyRole(USER, ADMIN, GUEST)
                         .requestMatchers("/friends/**").hasAnyRole(USER, ADMIN)
                         .requestMatchers("/user/confirm-deletion").permitAll()
                         .requestMatchers("/user/**").hasAnyRole(USER, ADMIN)

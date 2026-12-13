@@ -5,6 +5,7 @@ import bg.deck.belot.model.event.BelotTableReady;
 import bg.deck.common.scheduler.StartGate;
 import bg.deck.common.enums.Reaction;
 import bg.deck.common.service.ReactionService;
+import bg.deck.belot.bot.BelotBotConstants;
 import bg.deck.belot.bot.BelotBotStandIn;
 import bg.deck.belot.engine.BidAction;
 import bg.deck.belot.engine.Bidding;
@@ -141,8 +142,9 @@ public class BelotService {
 
     /**
      * A table with the computer at it: practice - this player and three
-     * computers - or, with {@code fill}, the table they are waiting at with
-     * every free seat taken by one. Either counts for nobody. The table is
+     * computers - or, with {@code fill}, this player's yes to computers in
+     * the free seats of the table they are waiting at, which is filled once
+     * everyone at it has said yes. Either counts for nobody. The table is
      * told as any is, and the state is the answer to the search.
      *
      * @param names names for the computers, more than three, already shuffled
@@ -156,11 +158,16 @@ public class BelotService {
                 ? belotTableService.fillWithComputers(username, names)
                         .orElseThrow(() -> new IllegalMoveException(username + " is not waiting at a table to fill"))
                 : belotTableService.openWithComputers(username, names);
-        if (belotDealService.current(table).isEmpty()) {
+        dealIfStarted(table);
+        tellEveryone(table);
+    }
+
+    /** The first hand, for a table that has just started; nothing for one still waiting. */
+    private void dealIfStarted(BelotGame table) {
+        if (table.getStatus() == BelotGameStatus.PLAYING && belotDealService.current(table).isEmpty()) {
             dealNext(table, Duration.ZERO);
             holdStart(table);
         }
-        tellEveryone(table);
     }
 
     /**
@@ -352,10 +359,14 @@ public class BelotService {
      * Gets up from a table still short of four — back to the games, or the
      * page closed. The others at it are told a seat is free again. A table
      * already being played is not left this way: that is {@link #surrender}.
+     * If everyone left at it had said yes to computers, it starts with them.
      */
     @Transactional
     public void leave(String username) {
-        belotTableService.leaveWaiting(username).ifPresent(this::tellEveryone);
+        belotTableService.leaveWaiting(username, BelotBotConstants.shuffledNames()).ifPresent(table -> {
+            dealIfStarted(table);
+            tellEveryone(table);
+        });
     }
 
     /**
@@ -621,7 +632,7 @@ public class BelotService {
                 table.getSeats().stream()
                         .map(taken -> new BelotSeatView(taken.getSeat(), taken.team(),
                                 taken.getUsername(), cardsLeft(deal, taken.getSeat()), taken.getMissedTurns(),
-                                taken.isBot()))
+                                taken.isBot(), taken.isWantsComputers()))
                         .toList(),
                 seat,
                 deal.map(BelotDeal::getDealNumber).orElse(null),

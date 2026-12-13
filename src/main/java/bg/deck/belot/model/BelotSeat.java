@@ -49,6 +49,13 @@ public class BelotSeat extends BaseEntity {
     @Column(nullable = false)
     private boolean bot = false;
 
+    /**
+     * Waiting for a fourth, this player has said yes to computers in the
+     * free seats. The table is filled once every person at it has.
+     */
+    @Column(name = "wants_computers", nullable = false)
+    private boolean wantsComputers = false;
+
     public BelotSeat(Seat seat, String username) {
         this.seat = seat;
         this.username = username;

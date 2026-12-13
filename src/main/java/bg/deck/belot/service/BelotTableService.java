@@ -78,6 +78,8 @@ public class BelotTableService {
             // The dealer of the first hand is the last to sit down, so the
             // first to speak is the one who has been waiting longest.
             table.setDealerSeat(seat);
+            // Four people came after all: a yes to computers is moot.
+            table.getSeats().forEach(taken -> taken.setWantsComputers(false));
             log.info("Belot: table {} is full, {} deals first", table.getId(), seat);
             events.publishEvent(playersOf(table));
         }
@@ -152,12 +154,15 @@ public class BelotTableService {
     }
 
     /**
-     * Fills the free seats of the table this player waits at with computers,
-     * and starts it. It then counts for nobody at it - the others who were
-     * waiting there too - as a table with a computer never does.
+     * This player says yes to computers in the free seats of the table they
+     * wait at. Once every person at it has, the seats are filled and the
+     * table starts; until then it waits, for the others' yes or for people.
+     * A filled table counts for nobody at it, as a table with a computer
+     * never does - which is why nobody is put at one without saying so.
      *
      * @param names names to sit the computers under, more than are needed
-     * @return the table, or empty when the player is not waiting at one
+     * @return the table, started or still waiting, or empty when the player
+     *         is not waiting at one
      */
     @Transactional
     public Optional<BelotGame> fillWithComputers(String username, List<String> names) {
@@ -167,6 +172,16 @@ public class BelotTableService {
             return Optional.empty();
         }
         BelotGame table = seated.get();
+        table.seatOf(username).ifPresent(seat -> seat.setWantsComputers(true));
+        if (!table.everyoneWantsComputers()) {
+            log.info("Belot: {} wants computers at table {}, the others not yet", username, table.getId());
+            return Optional.of(belotGameRepository.save(table));
+        }
+        return Optional.of(startWithComputers(table, names, username));
+    }
+
+    /** Every free seat to a computer, and the table starts, friendly. */
+    private BelotGame startWithComputers(BelotGame table, List<String> names, String by) {
         List<String> free = new ArrayList<>(names);
         Seat last = null;
         for (Seat seat : table.freeSeats()) {
@@ -178,9 +193,9 @@ public class BelotTableService {
         // As when a table fills with people: the last to sit down deals.
         table.setDealerSeat(last != null ? last : Seat.SOUTH);
         BelotGame saved = belotGameRepository.save(table);
-        log.info("Belot: table {} filled with computers by {}", saved.getId(), username);
+        log.info("Belot: table {} filled with computers, everyone at it agreed (after {})", saved.getId(), by);
         events.publishEvent(playersOf(saved));
-        return Optional.of(saved);
+        return saved;
     }
 
     /** The table this player is at, if any. */
@@ -213,11 +228,17 @@ public class BelotTableService {
      * at it is not kept — it would only be found again as the oldest table
      * with room, by somebody who would then wait at it alone.
      *
+     * <p>Whoever is left may all have said yes to computers already - the
+     * one who got up was the yes still missing - and then the table is filled
+     * and starts, as if the last of them had just said it.
+     *
+     * @param names names for the computers, should the table be filled
      * @return the table they got up from, while somebody is still sitting at
-     *         it, so the others can be told there is a free seat again
+     *         it, so the others can be told there is a free seat again - or
+     *         that it has started
      */
     @Transactional
-    public Optional<BelotGame> leaveWaiting(String username) {
+    public Optional<BelotGame> leaveWaiting(String username, List<String> names) {
         // Asked on every closed socket, most of them nobody's at a waiting
         // table: the lock is only taken for one who is, and the table read
         // again under it, since the fourth may have sat down in between.
@@ -238,6 +259,9 @@ public class BelotTableService {
         if (table.getSeats().isEmpty()) {
             belotGameRepository.delete(table);
             return Optional.empty();
+        }
+        if (table.everyoneWantsComputers()) {
+            return Optional.of(startWithComputers(table, names, username));
         }
         return Optional.of(belotGameRepository.save(table));
     }

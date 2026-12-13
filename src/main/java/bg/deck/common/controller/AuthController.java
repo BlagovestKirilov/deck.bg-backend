@@ -2,6 +2,7 @@ package bg.deck.common.controller;
 
 import bg.deck.common.model.request.ChangeForgottenPasswordRequest;
 import bg.deck.common.model.request.ForgotPasswordEmailRequest;
+import bg.deck.common.model.request.GuestRequest;
 import bg.deck.common.model.request.LoginRequest;
 import bg.deck.common.model.request.RefreshRequest;
 import bg.deck.common.model.request.RegisterRequest;
@@ -54,6 +55,16 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest registerRequest) {
         maintenanceGate.requireOpenForAccounts();
         return ResponseEntity.ok(authService.register(registerRequest));
+    }
+
+    /**
+     * Play as a guest: the computer only, no account. Closed with the site, as
+     * registering is - a guest could start no game then anyway.
+     */
+    @PostMapping("/guest")
+    public ResponseEntity<AuthResponse> guest(@RequestBody(required = false) GuestRequest request) {
+        maintenanceGate.requireOpenForAccounts();
+        return ResponseEntity.ok(authService.guest(request == null ? null : request.language()));
     }
 
     @PostMapping("/refresh")

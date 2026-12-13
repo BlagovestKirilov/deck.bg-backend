@@ -1,6 +1,7 @@
 package bg.deck.tabla;
 
 import bg.deck.common.constant.Constants;
+import bg.deck.common.service.GuestService;
 import bg.deck.common.service.UserAccountService;
 import bg.deck.tabla.engine.BoardState;
 import bg.deck.tabla.model.TablaGame;
@@ -46,6 +47,7 @@ class TablaSchemaTest {
     @Autowired private TablaSeatService seats;
     @Autowired private EntityManager entityManager;
     @MockitoBean private UserAccountService userAccountService;
+    @MockitoBean private GuestService guestService;
 
     @Test
     @DisplayName("табла owns exactly its own tables")

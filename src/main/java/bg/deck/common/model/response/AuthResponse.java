@@ -9,6 +9,8 @@ public record AuthResponse(
         String status,
         String message,
         String token,
-        String refreshToken
+        String refreshToken,
+        /** The name the session is under - sent for a guest, whose name the server made. */
+        String username
 ) {
 }

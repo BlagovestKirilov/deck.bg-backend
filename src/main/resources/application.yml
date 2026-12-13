@@ -42,6 +42,12 @@ spring:
 # The scheduled jobs. Defaults also live in SchedulingProperties, so a
 # profile that says nothing still starts with these timings.
 deck:
+  # Guests: visitors playing the computer without an account. How many guest
+  # games may be going at once; past it a new one waits (429). Accounts are
+  # never held back by it. Default also lives in GuestProperties.
+  guest:
+    max-games: ${DECK_GUEST_MAX_GAMES:100}
+
   scheduling:
     pool-size: 2
     shutdown-grace: PT30S

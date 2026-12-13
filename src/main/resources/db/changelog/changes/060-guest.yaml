@@ -1,0 +1,96 @@
+databaseChangeLog:
+  # Guest play: a visitor plays the computer without an account. A guest is
+  # not a user - no email, no password, no rank - so it has a table of its
+  # own, and each game a guest starts is kept to count how many are played
+  # and how many are finished. Two new tables only - nothing that exists is
+  # changed.
+  - changeSet:
+      id: 060-guest
+      author: Blagovest Kirilov
+      comment: public.guest and public.guest_game, guests playing the computer and their games
+      changes:
+        - createTable:
+            schemaName: public
+            tableName: guest
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: guest_pkey
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: guest_username_key
+              - column:
+                  name: language
+                  type: VARCHAR(2)
+                  defaultValue: BG
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_seen_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - createTable:
+            schemaName: public
+            tableName: guest_game
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: guest_game_pkey
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: game
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: finished_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - createIndex:
+            schemaName: public
+            tableName: guest_game
+            indexName: guest_game_username_idx
+            columns:
+              - column:
+                  name: username
+      rollback:
+        - dropTable:
+            schemaName: public
+            tableName: guest_game
+        - dropTable:
+            schemaName: public
+            tableName: guest

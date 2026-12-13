@@ -113,6 +113,19 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request.getRequestURI());
     }
 
+    /** A guest asked for a game against people, or a ranked one: 403. */
+    @ExceptionHandler(GuestNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleGuestNotAllowed(GuestNotAllowedException ex, HttpServletRequest request) {
+        log.info("Guest {} refused {}", AuthenticatedUser.usernameOrNull(), request.getRequestURI());
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage(), request.getRequestURI());
+    }
+
+    /** As many guest games are going as the server allows: 429, try again in a moment. */
+    @ExceptionHandler(GuestsFullException.class)
+    public ResponseEntity<ErrorResponse> handleGuestsFull(GuestsFullException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request.getRequestURI());
+    }
+
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI());

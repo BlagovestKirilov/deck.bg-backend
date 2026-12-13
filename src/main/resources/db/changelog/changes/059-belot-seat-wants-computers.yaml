@@ -1,0 +1,25 @@
+databaseChangeLog:
+  # A player waiting at a belot table who has said yes to computers in the
+  # free seats: the table is filled only once every person at it has. Not
+  # null with a default of false, so every seat that exists keeps waiting
+  # for people. Adding a column with a default touches no existing value.
+  - changeSet:
+      id: 059-belot-seat-wants-computers
+      author: Blagovest Kirilov
+      comment: belot.seat.wants_computers, a yes to computers in the free seats
+      changes:
+        - addColumn:
+            schemaName: belot
+            tableName: seat
+            columns:
+              - column:
+                  name: wants_computers
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: belot
+            tableName: seat
+            columnName: wants_computers

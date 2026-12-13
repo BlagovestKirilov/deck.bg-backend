@@ -11,6 +11,7 @@ import bg.deck.belot.service.BelotStatsService;
 import bg.deck.belot.service.BelotService;
 import bg.deck.belot.bot.BelotBotConstants;
 import org.springframework.web.bind.annotation.RequestParam;
+import bg.deck.common.service.GuestPlayService;
 import bg.deck.common.util.AuthenticatedUser;
 import bg.deck.common.util.RankLadder;
 import jakarta.validation.Valid;
@@ -39,16 +40,23 @@ public class BelotController {
     private final BelotService belotService;
     private final BelotPlayerService belotPlayerService;
     private final BelotStatsService belotStatsService;
+    private final GuestPlayService guestPlayService;
 
     /** Sit down: at the table this player already has, or at one short of four. */
     /**
      * A table with the computer at it: practice - you and three computers -
-     * or, with {@code fill=true}, the table you are waiting at with its free
-     * seats taken by computers. Neither counts for the rank. The state is the
-     * answer, as it is to a search.
+     * or, with {@code fill=true}, your yes to computers in the free seats of
+     * the table you are waiting at, filled once everyone at it has said yes.
+     * Neither counts for the rank. The state is the answer, as it is to a
+     * search.
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "fill", defaultValue = "false") boolean fill) {
+        // A guest plays the computer for practice only - never for a rank or
+        // at a table of people - and only while there is room for one more.
+        if (AuthenticatedUser.isGuest()) {
+            guestPlayService.requireRoomFor(fill);
+        }
         belotService.searchWithComputers(AuthenticatedUser.username(), fill, BelotBotConstants.shuffledNames());
         return ResponseEntity.accepted().build();
     }

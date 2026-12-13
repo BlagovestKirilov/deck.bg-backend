@@ -121,6 +121,8 @@ that service.**
 | `BelotMatchmakingRepository` | `BelotMatchmakingService` |
 | `FriendshipRepository` | `FriendshipService` |
 | `MaintenanceStopRepository` | `MaintenanceGate` |
+| `GuestRepository` | `GuestService` |
+| `GuestGameRepository` | `GuestPlayService` |
 
 Check it in one line — every repository must print `1`:
 

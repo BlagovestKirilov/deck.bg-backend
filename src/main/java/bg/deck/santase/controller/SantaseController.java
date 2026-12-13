@@ -6,6 +6,7 @@ import bg.deck.santase.model.request.CardRequest;
 import bg.deck.santase.model.request.SantaseCutRequest;
 import bg.deck.santase.service.SantaseService;
 import bg.deck.santase.bot.SantaseBotGames;
+import bg.deck.common.service.GuestPlayService;
 import bg.deck.common.util.AuthenticatedUser;
 import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.validation.Valid;
@@ -24,6 +25,7 @@ public class SantaseController {
 
     private final SantaseService santaseService;
     private final SantaseBotGames santaseBotGames;
+    private final GuestPlayService guestPlayService;
 
     @PostMapping("/search")
     public ResponseEntity<Void> searchGame() {
@@ -63,6 +65,11 @@ public class SantaseController {
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "ranked", defaultValue = "false") boolean ranked) {
+        // A guest plays the computer for practice only - never for a rank or
+        // at a table of people - and only while there is room for one more.
+        if (AuthenticatedUser.isGuest()) {
+            guestPlayService.requireRoomFor(ranked);
+        }
         santaseBotGames.start(AuthenticatedUser.username(), ranked);
         return ResponseEntity.accepted().build();
     }

@@ -3,7 +3,8 @@
     "status" : "SUCCESS",
     "message" : "ok",
     "token" : "access",
-    "refreshToken" : "refresh"
+    "refreshToken" : "refresh",
+    "username" : "Гост1234"
   },
   "ErrorResponse" : {
     "timestamp" : "2026-09-22T10:15:30Z",
@@ -38,28 +39,32 @@
       "username" : "petko91",
       "cardsLeft" : 5,
       "missedTurns" : 0,
-      "bot" : false
+      "bot" : false,
+      "wantsComputers" : false
     }, {
       "seat" : "WEST",
       "team" : "EAST_WEST",
       "username" : "ninja2011",
       "cardsLeft" : 5,
       "missedTurns" : 1,
-      "bot" : false
+      "bot" : false,
+      "wantsComputers" : false
     }, {
       "seat" : "SOUTH",
       "team" : "NORTH_SOUTH",
       "username" : "gosho",
       "cardsLeft" : 5,
       "missedTurns" : 0,
-      "bot" : false
+      "bot" : false,
+      "wantsComputers" : false
     }, {
       "seat" : "EAST",
       "team" : "EAST_WEST",
       "username" : "ivan",
       "cardsLeft" : 5,
       "missedTurns" : 3,
-      "bot" : true
+      "bot" : true,
+      "wantsComputers" : false
     } ],
     "yourSeat" : "NORTH",
     "dealNumber" : 3,
@@ -676,6 +681,13 @@
     },
     "violationsWhenFull" : "[]",
     "violationsWhenEmpty" : "[language:NotNull]"
+  },
+  "GuestRequest" : {
+    "readsBack" : {
+      "language" : "en"
+    },
+    "violationsWhenFull" : "[]",
+    "violationsWhenEmpty" : "[]"
   },
   "UserDeletionRequest" : {
     "readsBack" : {

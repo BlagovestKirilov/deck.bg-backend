@@ -107,11 +107,18 @@ class BelotBotGameTest {
     }
 
     @Test
-    @DisplayName("filling: the free seats of a waiting table are taken by computers, and the game starts")
+    @DisplayName("filling: once everyone at a waiting table says yes, its free seats are taken by computers, and the game starts")
     void waitingTableIsFilled() {
         belot.search("petko91");
         belot.search("gosho");
         belot.searchWithComputers("gosho", true, BelotBotConstants.shuffledNames());
+
+        BelotGame waiting = tables.tableOf("petko91").orElseThrow();
+        assertThat(waiting.getStatus()).as("one yes of two fills nothing").isEqualTo(BelotGameStatus.WAITING);
+        assertThat(waiting.getSeats()).hasSize(2).noneMatch(BelotSeat::isBot);
+        assertThat(deals.current(waiting)).as("nothing is dealt").isEmpty();
+
+        belot.searchWithComputers("petko91", true, BelotBotConstants.shuffledNames());
 
         BelotGame table = tables.tableOf("petko91").orElseThrow();
         assertThat(table.getStatus()).isEqualTo(BelotGameStatus.PLAYING);
@@ -120,6 +127,53 @@ class BelotBotGameTest {
         assertThat(table.getSeats().stream().filter(BelotSeat::isBot)).hasSize(2);
         assertThat(tables.tableOf("gosho").orElseThrow().getId()).isEqualTo(table.getId());
         assertThat(deals.current(table)).as("the first hand is dealt").isPresent();
+    }
+
+    @Test
+    @DisplayName("filling: one who sits down after a yes has to say yes too")
+    void aNewcomerIsAskedToo() {
+        belot.search("mitko");
+        belot.search("ivo");
+        belot.searchWithComputers("mitko", true, BelotBotConstants.shuffledNames());
+        belot.search("dimo");
+        belot.searchWithComputers("ivo", true, BelotBotConstants.shuffledNames());
+
+        BelotGame waiting = tables.tableOf("mitko").orElseThrow();
+        assertThat(waiting.getStatus()).as("dimo has not said yes").isEqualTo(BelotGameStatus.WAITING);
+        assertThat(waiting.getSeats()).hasSize(3);
+
+        belot.searchWithComputers("dimo", true, BelotBotConstants.shuffledNames());
+        assertThat(tables.tableOf("mitko").orElseThrow().getStatus()).isEqualTo(BelotGameStatus.PLAYING);
+    }
+
+    @Test
+    @DisplayName("filling: when the one who had not said yes gets up, the rest start with computers")
+    void theHoldoutLeaving() {
+        belot.search("stoyan");
+        belot.search("pesho");
+        belot.searchWithComputers("stoyan", true, BelotBotConstants.shuffledNames());
+        belot.leave("pesho");
+
+        BelotGame table = tables.tableOf("stoyan").orElseThrow();
+        assertThat(table.getStatus()).isEqualTo(BelotGameStatus.PLAYING);
+        assertThat(table.isFriendly()).isTrue();
+        assertThat(table.getSeats().stream().filter(BelotSeat::isBot)).hasSize(3);
+        assertThat(tables.tableOf("pesho")).isEmpty();
+        assertThat(deals.current(table)).as("the first hand is dealt").isPresent();
+    }
+
+    @Test
+    @DisplayName("filling: a table four people fill is ranked, whatever was said before")
+    void fourPeopleAfterAYes() {
+        belot.search("n1");
+        belot.search("n2");
+        belot.searchWithComputers("n1", true, BelotBotConstants.shuffledNames());
+        List.of("n3", "n4").forEach(belot::search);
+
+        BelotGame table = tables.tableOf("n1").orElseThrow();
+        assertThat(table.getStatus()).isEqualTo(BelotGameStatus.PLAYING);
+        assertThat(table.isFriendly()).isFalse();
+        assertThat(table.getSeats()).noneMatch(BelotSeat::isBot).noneMatch(BelotSeat::isWantsComputers);
     }
 
     @Test

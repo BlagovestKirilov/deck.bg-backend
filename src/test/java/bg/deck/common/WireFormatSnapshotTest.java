@@ -44,6 +44,7 @@ import bg.deck.common.model.request.ConfirmDeletionRequest;
 import bg.deck.common.model.request.ForgotPasswordEmailRequest;
 import bg.deck.common.model.request.LoginRequest;
 import bg.deck.tabla.model.request.MoveRequest;
+import bg.deck.common.model.request.GuestRequest;
 import bg.deck.common.model.request.RefreshRequest;
 import bg.deck.common.model.request.LanguageRequest;
 import bg.deck.common.model.request.RegisterRequest;
@@ -170,7 +171,7 @@ class WireFormatSnapshotTest {
         Map<String, Object> out = new LinkedHashMap<>();
 
         out.put("AuthResponse", AuthResponse.builder()
-                .status("SUCCESS").message("ok").token("access").refreshToken("refresh").build());
+                .status("SUCCESS").message("ok").token("access").refreshToken("refresh").username("Гост1234").build());
 
         out.put("ErrorResponse", ErrorResponse.builder()
                 .timestamp(Instant.parse("2026-09-22T10:15:30Z")).status(400).error("Bad Request")
@@ -189,10 +190,10 @@ class WireFormatSnapshotTest {
                 BelotForfeit.INACTIVITY,
                 "ivan",
                 "0f5c1b6c9b4b4d2f8a1e6d3c2b7a9e8f0a1b2c3d4e5f60718293a4b5c6d7e8f9",
-                List.of(new BelotSeatView(Seat.NORTH, Team.NORTH_SOUTH, "petko91", 5, 0, false),
-                        new BelotSeatView(Seat.WEST, Team.EAST_WEST, "ninja2011", 5, 1, false),
-                        new BelotSeatView(Seat.SOUTH, Team.NORTH_SOUTH, "gosho", 5, 0, false),
-                        new BelotSeatView(Seat.EAST, Team.EAST_WEST, "ivan", 5, 3, true)),
+                List.of(new BelotSeatView(Seat.NORTH, Team.NORTH_SOUTH, "petko91", 5, 0, false, false),
+                        new BelotSeatView(Seat.WEST, Team.EAST_WEST, "ninja2011", 5, 1, false, false),
+                        new BelotSeatView(Seat.SOUTH, Team.NORTH_SOUTH, "gosho", 5, 0, false, false),
+                        new BelotSeatView(Seat.EAST, Team.EAST_WEST, "ivan", 5, 3, true, false)),
                 Seat.NORTH,
                 3,
                 Seat.WEST,
@@ -364,6 +365,7 @@ class WireFormatSnapshotTest {
         read(out, RefreshRequest.class, "{\"refreshToken\":\"refresh\"}");
         read(out, RegisterRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\",\"email\":\"petko@example.com\",\"language\":\"en\"}");
         read(out, LanguageRequest.class, "{\"language\":\"en\"}");
+        read(out, GuestRequest.class, "{\"language\":\"en\"}");
         read(out, UserDeletionRequest.class, "{\"password\":\"secret12\"}");
         read(out, BelotBidRequest.class, "{\"kind\":\"BID\",\"contract\":\"ALL_TRUMPS\"}");
         read(out, BelotPlayRequest.class,

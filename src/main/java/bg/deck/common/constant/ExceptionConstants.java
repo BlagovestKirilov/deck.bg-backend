@@ -69,6 +69,8 @@ public class ExceptionConstants {
     public static final String UNKNOWN = "unknown";
     public static final String SITE_CLOSED =
             "Правим профилактика на DECK.bg. Опитай отново след няколко минути.";
+    public static final String GUESTS_FULL = "В момента играят много гости. Опитай пак след малко или се регистрирай.";
+    public static final String GUEST_NOT_ALLOWED = "Като гост играеш само срещу компютъра. Регистрирай се, за да играеш срещу хора.";
     public static final String NEW_GAMES_STOPPED =
             "Правим профилактика на DECK.bg. Започнатите игри продължават, а нова ще можеш да започнеш след няколко минути.";
 }

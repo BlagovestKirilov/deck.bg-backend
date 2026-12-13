@@ -13,7 +13,7 @@ import java.util.Properties;
 
 @RequiredArgsConstructor
 @Configuration
-@EnableConfigurationProperties(EmailProperties.class)
+@EnableConfigurationProperties({EmailProperties.class, GuestProperties.class})
 public class Config {
 
     private final EmailProperties emailProperties;

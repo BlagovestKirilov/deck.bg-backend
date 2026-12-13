@@ -5,6 +5,7 @@ import bg.deck.common.exception.BadRequestException;
 import bg.deck.common.scheduler.DeadlineTimer;
 import bg.deck.common.service.AvailabilityService;
 import bg.deck.common.service.ReactionService;
+import bg.deck.common.service.GuestService;
 import bg.deck.common.service.UserAccountService;
 import bg.deck.common.service.WebSocketService;
 import bg.deck.santase.exception.NotInTurnException;
@@ -60,6 +61,7 @@ class SantaseCutTest {
     @MockitoBean private AvailabilityService availabilityService;
     @MockitoBean private ReactionService reactionService;
     @MockitoBean private UserAccountService userAccountService;
+    @MockitoBean private GuestService guestService;
 
     @Autowired private SantaseService santaseService;
     @Autowired private SantaseDealService deals;
