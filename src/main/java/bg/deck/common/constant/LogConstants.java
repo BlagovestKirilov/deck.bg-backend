@@ -16,6 +16,8 @@ public class LogConstants {
     public static final String REFRESH_TOKEN_UNREADABLE = "Refresh refused: the token could not be read ({})";
     public static final String TRY_REFRESH_TOKEN = "Trying to refresh token user: {}";
     public static final String TRY_GET_PROFILE = "Trying to get profile user: {}";
+    public static final String TRY_GET_STATS = "Trying to get stats user: {}";
+    public static final String TRY_GET_SETTINGS = "Trying to get settings user: {}";
     public static final String GET_STATE_LOG = "Trying to get game state: {}";
     public static final String GOT_STATE_LOG = "Successfully got game state: {}";
     public static final String GAME_SEARCH_START = "Initiating game search for user: {}";

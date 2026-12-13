@@ -20,6 +20,8 @@ import bg.deck.common.model.dto.GameStatsDTO;
 import bg.deck.common.model.request.ChangePasswordRequest;
 import bg.deck.common.model.request.UserDeletionRequest;
 import bg.deck.common.model.response.ProfileResponse;
+import bg.deck.common.model.response.SettingsResponse;
+import bg.deck.common.model.response.StatsResponse;
 import bg.deck.common.util.TokenFingerprint;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -56,10 +58,7 @@ public class UserService {
         User user = userAccountService.findByUsername(username)
                 .orElseThrow(() -> new InvalidCredentialsException(username));
 
-        // Each game gives its own record; the profile does not know which games
-        // there are.
-        Map<String, GameStatsDTO> stats = new LinkedHashMap<>();
-        recordProviders.forEach(provider -> stats.put(provider.code(), provider.recordOf(username)));
+        Map<String, GameStatsDTO> stats = recordsOf(username);
         // The santase* fields and rank are the legacy shape, for the client that
         // is deployed right now.
         GameStatsDTO santase = stats.get(Constants.LEGACY_PROFILE_GAME);
@@ -72,6 +71,34 @@ public class UserService {
                 .rank(santase.rank())
                 .language(user.getLanguage())
                 .build();
+    }
+
+    /** The statistics page: the player's record at every game. */
+    public StatsResponse getStats() {
+        String username = AuthenticatedUser.username();
+        log.info(LogConstants.TRY_GET_STATS, username);
+        return new StatsResponse(recordsOf(username));
+    }
+
+    /** The settings page: the account's name, address and language. */
+    public SettingsResponse getSettings() {
+        String username = AuthenticatedUser.username();
+        log.info(LogConstants.TRY_GET_SETTINGS, username);
+
+        User user = userAccountService.findByUsername(username)
+                .orElseThrow(() -> new InvalidCredentialsException(username));
+        return new SettingsResponse(
+                user.getUsername(),
+                user.getEmail(),
+                Boolean.TRUE.equals(user.getIsEmailConfirmed()),
+                user.getLanguage());
+    }
+
+    /** Each game gives its own record; this does not know which games there are. */
+    private Map<String, GameStatsDTO> recordsOf(String username) {
+        Map<String, GameStatsDTO> stats = new LinkedHashMap<>();
+        recordProviders.forEach(provider -> stats.put(provider.code(), provider.recordOf(username)));
+        return stats;
     }
 
     /** Keeps the language picked on screen, for the next sign-in on any device and for emails. */
