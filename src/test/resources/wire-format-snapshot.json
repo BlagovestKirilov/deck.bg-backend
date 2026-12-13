@@ -38,28 +38,32 @@
       "username" : "petko91",
       "cardsLeft" : 5,
       "missedTurns" : 0,
-      "bot" : false
+      "bot" : false,
+      "wantsComputers" : false
     }, {
       "seat" : "WEST",
       "team" : "EAST_WEST",
       "username" : "ninja2011",
       "cardsLeft" : 5,
       "missedTurns" : 1,
-      "bot" : false
+      "bot" : false,
+      "wantsComputers" : false
     }, {
       "seat" : "SOUTH",
       "team" : "NORTH_SOUTH",
       "username" : "gosho",
       "cardsLeft" : 5,
       "missedTurns" : 0,
-      "bot" : false
+      "bot" : false,
+      "wantsComputers" : false
     }, {
       "seat" : "EAST",
       "team" : "EAST_WEST",
       "username" : "ivan",
       "cardsLeft" : 5,
       "missedTurns" : 3,
-      "bot" : true
+      "bot" : true,
+      "wantsComputers" : false
     } ],
     "yourSeat" : "NORTH",
     "dealNumber" : 3,

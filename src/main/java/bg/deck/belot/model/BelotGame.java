@@ -93,6 +93,11 @@ public class BelotGame extends BaseEntity {
         return seats.stream().filter(seat -> seat.getUsername().equals(username)).findFirst();
     }
 
+    /** Somebody is seated, and every person seated has said yes to computers. */
+    public boolean everyoneWantsComputers() {
+        return !seats.isEmpty() && seats.stream().allMatch(BelotSeat::isWantsComputers);
+    }
+
     /** The seats nobody has taken yet, in the order they are handed out. */
     public List<Seat> freeSeats() {
         List<Seat> taken = seats.stream().map(BelotSeat::getSeat).toList();

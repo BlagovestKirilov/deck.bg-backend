@@ -43,9 +43,10 @@ public class BelotController {
     /** Sit down: at the table this player already has, or at one short of four. */
     /**
      * A table with the computer at it: practice - you and three computers -
-     * or, with {@code fill=true}, the table you are waiting at with its free
-     * seats taken by computers. Neither counts for the rank. The state is the
-     * answer, as it is to a search.
+     * or, with {@code fill=true}, your yes to computers in the free seats of
+     * the table you are waiting at, filled once everyone at it has said yes.
+     * Neither counts for the rank. The state is the answer, as it is to a
+     * search.
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "fill", defaultValue = "false") boolean fill) {

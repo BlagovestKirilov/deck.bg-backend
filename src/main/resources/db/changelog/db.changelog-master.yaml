@@ -193,3 +193,7 @@ databaseChangeLog:
   # The language each account reads the site in. One column added.
   - include:
       file: db/changelog/changes/058-user-language.yaml
+
+  # A yes to computers in the free seats of a belot table. One column added.
+  - include:
+      file: db/changelog/changes/059-belot-seat-wants-computers.yaml
