@@ -12,6 +12,7 @@ import bg.deck.common.model.response.AuthResponse;
 import bg.deck.common.service.AuthService;
 import bg.deck.common.service.EmailConfirmationService;
 import bg.deck.common.service.ForgotPasswordService;
+import bg.deck.common.service.EmailQuotaService;
 import bg.deck.common.service.LoginAttemptService;
 import bg.deck.common.service.UserAccountService;
 import bg.deck.common.service.EmailService;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -59,6 +61,8 @@ class AuthServiceTest {
     private EmailService emailService;
     @Mock
     private LoginAttemptService loginAttemptService;
+    @Spy
+    private EmailQuotaService emailQuota = new EmailQuotaService();
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static bg.deck.common.constant.Constants.CF_CONNECTING_IP;
@@ -124,6 +125,17 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(GuestsFullException.class)
     public ResponseEntity<ErrorResponse> handleGuestsFull(GuestsFullException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request.getRequestURI());
+    }
+
+    /**
+     * An address has had its emails for now: 429, with when the next may go,
+     * so the screen can say so. Nothing in it says whether an account has the address.
+     */
+    @ExceptionHandler(EmailLimitException.class)
+    public ResponseEntity<ErrorResponse> handleEmailLimit(EmailLimitException ex, HttpServletRequest request) {
+        log.info(LogConstants.EMAIL_LIMIT_REACHED, request.getRequestURI());
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(),
+                Map.of(ExceptionConstants.AVAILABLE_AT, ex.getAvailableAt().toString()), request.getRequestURI());
     }
 
     @ExceptionHandler(BadRequestException.class)

@@ -69,6 +69,10 @@ public class ExceptionConstants {
     public static final String UNKNOWN = "unknown";
     public static final String SITE_CLOSED =
             "Правим профилактика на DECK.bg. Опитай отново след няколко минути.";
+    /** The client knows this one: it shows its own popup for it. */
+    public static final String EMAIL_LIMIT = "Email limit reached.";
+    /** In the 429 for EMAIL_LIMIT: when the next email may go, ISO-8601. */
+    public static final String AVAILABLE_AT = "availableAt";
     public static final String GUESTS_FULL = "В момента играят много гости. Опитай пак след малко или се регистрирай.";
     public static final String GUEST_NOT_ALLOWED = "Като гост играеш само срещу компютъра. Регистрирай се, за да играеш срещу хора.";
     public static final String NEW_GAMES_STOPPED =

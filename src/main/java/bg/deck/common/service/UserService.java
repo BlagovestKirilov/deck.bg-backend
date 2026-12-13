@@ -47,6 +47,7 @@ public class UserService {
     private final UserUtilService userUtilService;
     private final UserDeletionService userDeletionService;
     private final JwtService jwtService;
+    private final EmailQuotaService emailQuota;
     /** Every game's record, in the order the profile lists them. */
     private final List<GameRecordProvider> recordProviders;
 
@@ -120,6 +121,8 @@ public class UserService {
             return false;
         }
 
+        emailQuota.take(user.getEmail());
+
         // Asking again ends the link before it: only the newest one works.
         EmailConfirmation emailConfirmation = emailConfirmationService.issueFor(user);
 
@@ -186,6 +189,8 @@ public class UserService {
             log.warn(LogConstants.INVALID_PASSWORD, username);
             throw new InvalidCredentialsException(username);
         }
+
+        emailQuota.take(user.getEmail());
 
         // Asking again ends the link before it: only the newest one works.
         UserDeletion userDeletion = userDeletionService.issueFor(user);

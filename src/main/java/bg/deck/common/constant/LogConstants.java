@@ -4,6 +4,8 @@ import lombok.experimental.UtilityClass;
 
 @UtilityClass
 public class LogConstants {
+    public static final String EMAIL_LIMIT_REACHED = "Email limit reached | Path: {}";
+    public static final String EMAIL_LIMIT_SKIPPED = "No confirmation email for {}: its emails for now are used up.";
     public static final String SUCCESSFUL_LOGIN_LOG = "Successfully logged in user: {}";
     public static final String SUCCESSFUL_LOGIN = "Successfully logged in";
     public static final String GUEST_STARTED = "Playing as a guest";
