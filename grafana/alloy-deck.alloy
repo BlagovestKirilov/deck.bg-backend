@@ -3,7 +3,12 @@
 // that file; METRICS_WRITER is the name of its prometheus.remote_write block
 // and LOGS_WRITER of its loki.write block (MIGRATE.md, Phase 7).
 //
-// Alloy needs the docker group to read the socket: sudo usermod -aG docker alloy
+// Alloy runs as root (sudo systemctl edit alloy, then [Service] User=root).
+// The docker group is enough for the logs, but cAdvisor reaches the
+// containers through /run/containerd/containerd.sock, which only root may
+// open; as the alloy user its docker factory fails to register and the
+// per-container panels stay empty. The socket's mode resets whenever
+// containerd restarts, so loosening it does not hold.
 
 // ---------------------------------------------------------------- logs
 // Every container's log, labelled by container name.
