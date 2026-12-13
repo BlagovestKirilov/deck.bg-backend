@@ -488,6 +488,22 @@
     "role" : "USER",
     "language" : "en"
   },
+  "StatsResponse" : {
+    "stats" : {
+      "SANTASE" : {
+        "wins" : 10,
+        "losses" : 4,
+        "rank" : "GOLD",
+        "placementGamesRemaining" : 0
+      }
+    }
+  },
+  "SettingsResponse" : {
+    "username" : "ivan",
+    "email" : "ivan@deck.bg",
+    "isEmailConfirmed" : true,
+    "language" : "en"
+  },
   "ServiceAvailability" : {
     "code" : "BELOT",
     "state" : "OFF",

@@ -7,9 +7,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Belot's record, asked for by whatever shows a player's record at every game
- * — a friend's ranks among them. The profile page still reads belot from
- * {@code GET /belot/profile}, and picks only santase and tabla out of the
- * records it is sent, so this adds nothing to it.
+ * — a friend's ranks and the statistics page ({@code GET /user/stats}) among
+ * them. {@code GET /belot/profile} and {@code /user/profile} are kept for the
+ * clients that read belot from there.
  */
 @RequiredArgsConstructor
 @Component

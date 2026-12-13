@@ -67,6 +67,8 @@ import bg.deck.common.model.response.AdminPlayerDetail;
 import bg.deck.common.model.response.AdminPlayerPage;
 import bg.deck.common.model.response.AdminPlayerRow;
 import bg.deck.common.model.response.ProfileResponse;
+import bg.deck.common.model.response.SettingsResponse;
+import bg.deck.common.model.response.StatsResponse;
 import bg.deck.common.enums.Language;
 import bg.deck.common.model.response.ReactionResponse;
 import bg.deck.common.model.response.ChallengeAcceptedResponse;
@@ -305,6 +307,8 @@ class WireFormatSnapshotTest {
         GameStatsDTO stats = new GameStatsDTO(10, 4, "GOLD", 0);
         out.put("GameStatsDTO", stats);
         out.put("ProfileResponse", profile(stats));
+        out.put("StatsResponse", new StatsResponse(Map.of("SANTASE", stats)));
+        out.put("SettingsResponse", new SettingsResponse("ivan", "ivan@deck.bg", true, Language.EN));
 
         // The admin page.
         out.put("ServiceAvailability", new ServiceAvailability("BELOT", ServiceState.OFF, Scope.BETA));

@@ -6,6 +6,8 @@ import bg.deck.common.model.request.ConfirmDeletionRequest;
 import bg.deck.common.model.request.LanguageRequest;
 import bg.deck.common.model.request.UserDeletionRequest;
 import bg.deck.common.model.response.ProfileResponse;
+import bg.deck.common.model.response.SettingsResponse;
+import bg.deck.common.model.response.StatsResponse;
 import bg.deck.common.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,18 @@ public class UserController {
     @GetMapping("/profile")
     public ResponseEntity<ProfileResponse> getProfile() {
         return ResponseEntity.ok(userService.getProfile());
+    }
+
+    /** The statistics page: the record at every game. */
+    @GetMapping("/stats")
+    public ResponseEntity<StatsResponse> getStats() {
+        return ResponseEntity.ok(userService.getStats());
+    }
+
+    /** The settings page: name, email address, whether it is confirmed, language. */
+    @GetMapping("/settings")
+    public ResponseEntity<SettingsResponse> getSettings() {
+        return ResponseEntity.ok(userService.getSettings());
     }
 
     /** The language picked on screen. 204; anything but "bg" or "en" is a 400. */
