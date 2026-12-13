@@ -77,14 +77,12 @@ class SecurityBehaviourTest {
         }
 
         @Test
-        @DisplayName("an address with no account runs out of emails like one that has")
+        @DisplayName("an address with no account is held back like one that has")
         void limitsUnknownAddressesToo() {
             when(userAccountService.findByEmail(any())).thenReturn(Optional.empty());
 
             // Counting only real accounts would make the refusal itself the tell.
-            for (int i = 0; i < 3; i++) {
-                assertDoesNotThrow(() -> authService.forgotPassword(ASK));
-            }
+            assertDoesNotThrow(() -> authService.forgotPassword(ASK));
             assertThrows(EmailLimitException.class, () -> authService.forgotPassword(ASK));
         }
 

@@ -1,5 +1,6 @@
 package bg.deck.common.service;
 
+import bg.deck.common.config.EmailDeliveryProperties;
 import bg.deck.common.config.I18nConfig;
 import bg.deck.common.config.TemplateLoader;
 import org.springframework.context.annotation.Bean;
@@ -28,6 +29,12 @@ import static org.mockito.Mockito.mock;
 @EnableTransactionManagement
 @Import({EmailService.class, TemplateLoader.class, I18nConfig.class})
 class EmailTestConfig {
+
+    /** On, as in prod: these tests are about how a sent email goes out. */
+    @Bean
+    EmailDeliveryProperties emailDelivery() {
+        return new EmailDeliveryProperties(true);
+    }
 
     @Bean
     JavaMailSender javaMailSender() {

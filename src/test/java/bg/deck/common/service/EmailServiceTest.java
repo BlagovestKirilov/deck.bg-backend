@@ -1,5 +1,6 @@
 package bg.deck.common.service;
 
+import bg.deck.common.config.EmailDeliveryProperties;
 import bg.deck.common.config.I18nConfig;
 import bg.deck.common.config.TemplateLoader;
 import bg.deck.common.enums.Language;
@@ -41,6 +42,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -220,10 +222,21 @@ class EmailServiceTest {
         when(down.createMimeMessage()).thenAnswer(i -> new MimeMessage(Session.getInstance(new Properties())));
         doThrow(new MailSendException("connection refused")).when(down).send(any(MimeMessage.class));
         EmailService service = new EmailService(down, new TemplateLoader(), mock(ApplicationEventPublisher.class),
-                new I18nConfig().messageSource());
+                new I18nConfig().messageSource(), new EmailDeliveryProperties(true));
 
         assertDoesNotThrow(() -> service.deliver(new OutgoingEmail("petko@example.com", "s", "<p>x</p>")));
         verify(down).send(any(MimeMessage.class));
+    }
+
+    @Test
+    @DisplayName("outside prod nothing is sent, only logged")
+    void offOutsideProd() {
+        JavaMailSender mail = mock(JavaMailSender.class);
+        EmailService service = new EmailService(mail, new TemplateLoader(), mock(ApplicationEventPublisher.class),
+                new I18nConfig().messageSource(), new EmailDeliveryProperties(false));
+
+        service.deliver(new OutgoingEmail("petko@example.com", "s", "<p>x</p>"));
+        verifyNoInteractions(mail);
     }
 
     /* ---------------- helpers ---------------- */
