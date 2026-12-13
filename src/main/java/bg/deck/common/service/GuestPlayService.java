@@ -1,5 +1,8 @@
 package bg.deck.common.service;
 
+import bg.deck.common.config.GuestProperties;
+import bg.deck.common.exception.GuestNotAllowedException;
+import bg.deck.common.exception.GuestsFullException;
 import bg.deck.common.model.GuestGame;
 import bg.deck.common.model.event.PlayingChanged;
 import bg.deck.common.repository.GuestGameRepository;
@@ -10,6 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -29,9 +33,36 @@ import java.util.Optional;
 @Service
 public class GuestPlayService {
 
+    /**
+     * A game still open after this long is taken as over for the count: a
+     * row whose end was never heard (a restart mid-game) must not hold a place
+     * for ever. No game against the computer lasts anywhere near it.
+     */
+    static final Duration LONGEST_GAME = Duration.ofHours(3);
+
     private final GuestGameRepository guestGameRepository;
     private final GuestService guestService;
     private final List<PlayingProvider> games;
+    private final GuestProperties properties;
+
+    /**
+     * Whether a guest may start a game against the computer now. Never one
+     * that counts for a rank or fills a table of people, and not while as
+     * many guest games are going as the server allows.
+     *
+     * @param forPeopleOrRank the game would count for a rank, or seat people
+     */
+    @Transactional(readOnly = true)
+    public void requireRoomFor(boolean forPeopleOrRank) {
+        if (forPeopleOrRank) {
+            throw new GuestNotAllowedException();
+        }
+        long going = guestGameRepository.countByFinishedAtIsNullAndCreatedAtAfter(Instant.now().minus(LONGEST_GAME));
+        if (going >= properties.maxGames()) {
+            log.warn("Guest game refused: {} guest games going, at most {}", going, properties.maxGames());
+            throw new GuestsFullException();
+        }
+    }
 
     /**
      * After the change is saved, so whether the guest is still at a table is

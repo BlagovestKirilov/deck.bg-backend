@@ -5,6 +5,7 @@ import bg.deck.common.model.response.SearchGameResponse;
 import bg.deck.tabla.model.request.MoveRequest;
 import bg.deck.tabla.service.TablaService;
 import bg.deck.tabla.bot.TablaBotGames;
+import bg.deck.common.service.GuestPlayService;
 import bg.deck.common.util.AuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class TablaController {
 
     private final TablaService tablaService;
     private final TablaBotGames tablaBotGames;
+    private final GuestPlayService guestPlayService;
 
     @PostMapping("/search")
     public ResponseEntity<Void> search() {
@@ -69,9 +71,10 @@ public class TablaController {
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "ranked", defaultValue = "false") boolean ranked) {
-        // A guest plays the computer for practice only: no rank to count for.
-        if (ranked) {
-            AuthenticatedUser.requireNotGuest();
+        // A guest plays the computer for practice only - never for a rank or
+        // at a table of people - and only while there is room for one more.
+        if (AuthenticatedUser.isGuest()) {
+            guestPlayService.requireRoomFor(ranked);
         }
         tablaBotGames.start(AuthenticatedUser.username(), ranked);
         return ResponseEntity.accepted().build();

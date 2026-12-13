@@ -11,6 +11,7 @@ import bg.deck.belot.service.BelotStatsService;
 import bg.deck.belot.service.BelotService;
 import bg.deck.belot.bot.BelotBotConstants;
 import org.springframework.web.bind.annotation.RequestParam;
+import bg.deck.common.service.GuestPlayService;
 import bg.deck.common.util.AuthenticatedUser;
 import bg.deck.common.util.RankLadder;
 import jakarta.validation.Valid;
@@ -39,6 +40,7 @@ public class BelotController {
     private final BelotService belotService;
     private final BelotPlayerService belotPlayerService;
     private final BelotStatsService belotStatsService;
+    private final GuestPlayService guestPlayService;
 
     /** Sit down: at the table this player already has, or at one short of four. */
     /**
@@ -50,9 +52,10 @@ public class BelotController {
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "fill", defaultValue = "false") boolean fill) {
-        // A guest is never at a table with people, so has none to fill.
-        if (fill) {
-            AuthenticatedUser.requireNotGuest();
+        // A guest plays the computer for practice only - never for a rank or
+        // at a table of people - and only while there is room for one more.
+        if (AuthenticatedUser.isGuest()) {
+            guestPlayService.requireRoomFor(fill);
         }
         belotService.searchWithComputers(AuthenticatedUser.username(), fill, BelotBotConstants.shuffledNames());
         return ResponseEntity.accepted().build();

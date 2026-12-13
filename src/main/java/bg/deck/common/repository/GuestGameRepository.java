@@ -3,6 +3,7 @@ package bg.deck.common.repository;
 import bg.deck.common.model.GuestGame;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,4 +14,7 @@ public interface GuestGameRepository extends JpaRepository<GuestGame, UUID> {
     List<GuestGame> findByUsernameAndFinishedAtIsNull(String username);
 
     List<GuestGame> findByUsername(String username);
+
+    /** Guest games going now: started since {@code since} and not over. */
+    long countByFinishedAtIsNullAndCreatedAtAfter(Instant since);
 }
