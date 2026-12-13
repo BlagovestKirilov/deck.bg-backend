@@ -43,6 +43,7 @@ public class LogConstants {
     public static final String FINISH_GAME_SURRENDER_INACTIVITY = "User {} has surrendered due to inactivity. Opponent {} wins the game.";
     public static final String FINISH_GAME = "Game finished gameId={} winner={} result={}({}) vs {}({}).";
     public static final String EMAIL_SENT_LOG = "Email sent successfully to email {}";
+    public static final String EMAIL_NOT_SENT = "Email to {} not sent, only logged (deck.email.send is off outside prod): {}";
     public static final String EMAIL_CONFIRMATION_ATTEMPT = "Attempting email confirmation. link={}";
     public static final String EMAIL_CONFIRMATION_TOKEN_NOT_FOUND = "Email confirmation failed: no such open link. link={}";
     public static final String EMAIL_ALREADY_CONFIRMED = "Email already confirmed. link={}, username={}";

@@ -1,5 +1,6 @@
 package bg.deck.common.service;
 
+import bg.deck.common.config.EmailDeliveryProperties;
 import bg.deck.common.config.TemplateLoader;
 import bg.deck.common.constant.LogConstants;
 import bg.deck.common.util.EmailMask;
@@ -82,6 +83,7 @@ public class EmailService {
     private final TemplateLoader templateLoader;
     private final ApplicationEventPublisher events;
     private final MessageSource messages;
+    private final EmailDeliveryProperties delivery;
 
     /** A key in a template: lower case and dots, unlike {{USERNAME}} and the rest. */
     private static final Pattern TEXT_KEY = Pattern.compile("\\{\\{([a-z][a-z.-]*)}}");
@@ -143,6 +145,10 @@ public class EmailService {
     @Async(MAIL_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void deliver(OutgoingEmail email) {
+        if (!delivery.send()) {
+            log.info(LogConstants.EMAIL_NOT_SENT, EmailMask.of(email.to()), email.subject());
+            return;
+        }
         try {
             MimeMessage message = javaMailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.toString());

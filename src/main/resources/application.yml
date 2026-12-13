@@ -42,6 +42,12 @@ spring:
 # The scheduled jobs. Defaults also live in SchedulingProperties, so a
 # profile that says nothing still starts with these timings.
 deck:
+  # Whether emails really go out. Off everywhere but the prod profile (below):
+  # a developer's machine and the tests only log them, so nobody real is
+  # written to from anything but the live site.
+  email:
+    send: false
+
   # Guests: visitors playing the computer without an account. How many guest
   # games may be going at once; past it a new one waits (429). Accounts are
   # never held back by it. Default also lives in GuestProperties.
@@ -157,6 +163,11 @@ spring:
         dialect: ${DB_DIALECT}
         jdbc:
           time_zone: Europe/Sofia
+
+deck:
+  # The live site: the only place emails really go out.
+  email:
+    send: true
 
 logging:
   level:
