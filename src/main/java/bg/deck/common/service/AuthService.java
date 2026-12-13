@@ -59,6 +59,7 @@ public class AuthService {
     private final EmailService emailService;
     private final LoginAttemptService loginAttemptService;
     private final GuestService guestService;
+    private final EmailQuotaService emailQuota;
 
     /**
      * A hash to check a password against when there is no such account, so
@@ -129,7 +130,13 @@ public class AuthService {
 
         EmailConfirmation emailConfirmation = emailConfirmationService.issueFor(user);
 
-        emailService.sendConfirmationEmail(emailConfirmation);
+        // Registration is never refused for the limit: the account is made,
+        // and the email can be asked for again from the settings later.
+        if (emailQuota.tryTake(user.getEmail())) {
+            emailService.sendConfirmationEmail(emailConfirmation);
+        } else {
+            log.warn(LogConstants.EMAIL_LIMIT_SKIPPED, EmailMask.of(user.getEmail()));
+        }
 
         log.info(SUCCESSFUL_REGISTER_LOG, registerRequest.username());
 
@@ -266,6 +273,10 @@ public class AuthService {
         String email = forgotPasswordEmailRequest.email();
 
         log.info(LogConstants.FORGOT_PASSWORD_STARTED, EmailMask.of(email));
+
+        // Counted before anything is looked up, whether or not an account has
+        // the address - a refusal must not tell which addresses are real.
+        emailQuota.take(email);
 
         Optional<User> account = userAccountService.findByEmail(email)
                 .filter(user -> Boolean.TRUE.equals(user.getIsEmailConfirmed()));

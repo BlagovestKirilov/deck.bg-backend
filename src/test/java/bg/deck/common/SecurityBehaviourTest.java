@@ -1,10 +1,12 @@
 package bg.deck.common;
 
+import bg.deck.common.exception.EmailLimitException;
 import bg.deck.common.exception.InvalidTokenException;
 import bg.deck.common.model.ForgotPassword;
 import bg.deck.common.model.User;
 import bg.deck.common.model.request.ForgotPasswordEmailRequest;
 import bg.deck.common.service.AuthService;
+import bg.deck.common.service.EmailQuotaService;
 import bg.deck.common.service.EmailService;
 import bg.deck.common.service.ForgotPasswordService;
 import bg.deck.common.service.JwtService;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -55,6 +58,7 @@ class SecurityBehaviourTest {
         @Mock private UserAccountService userAccountService;
         @Mock private ForgotPasswordService forgotPasswordService;
         @Mock private EmailService emailService;
+        @Spy private EmailQuotaService emailQuota = new EmailQuotaService();
         @InjectMocks private AuthService authService;
 
         private static final ForgotPasswordEmailRequest ASK =
@@ -70,6 +74,18 @@ class SecurityBehaviourTest {
             assertDoesNotThrow(() -> authService.forgotPassword(ASK));
             verifyNoInteractions(emailService);
             verify(forgotPasswordService, never()).issueFor(any());
+        }
+
+        @Test
+        @DisplayName("an address with no account runs out of emails like one that has")
+        void limitsUnknownAddressesToo() {
+            when(userAccountService.findByEmail(any())).thenReturn(Optional.empty());
+
+            // Counting only real accounts would make the refusal itself the tell.
+            for (int i = 0; i < 3; i++) {
+                assertDoesNotThrow(() -> authService.forgotPassword(ASK));
+            }
+            assertThrows(EmailLimitException.class, () -> authService.forgotPassword(ASK));
         }
 
         @Test
