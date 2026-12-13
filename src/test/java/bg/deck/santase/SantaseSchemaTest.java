@@ -2,6 +2,7 @@ package bg.deck.santase;
 
 import bg.deck.common.constant.Constants;
 import bg.deck.common.exception.InvalidCredentialsException;
+import bg.deck.common.service.GuestService;
 import bg.deck.common.service.UserAccountService;
 import bg.deck.santase.enums.Rank;
 import bg.deck.santase.enums.Suit;
@@ -56,6 +57,7 @@ class SantaseSchemaTest {
     @Autowired private SantaseSeatService seats;
     @Autowired private EntityManager entityManager;
     @MockitoBean private UserAccountService userAccountService;
+    @MockitoBean private GuestService guestService;
 
     @Test
     @DisplayName("santase owns exactly its own tables")

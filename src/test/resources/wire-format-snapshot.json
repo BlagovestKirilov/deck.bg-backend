@@ -3,7 +3,8 @@
     "status" : "SUCCESS",
     "message" : "ok",
     "token" : "access",
-    "refreshToken" : "refresh"
+    "refreshToken" : "refresh",
+    "username" : "Гост1234"
   },
   "ErrorResponse" : {
     "timestamp" : "2026-09-22T10:15:30Z",
@@ -680,6 +681,13 @@
     },
     "violationsWhenFull" : "[]",
     "violationsWhenEmpty" : "[language:NotNull]"
+  },
+  "GuestRequest" : {
+    "readsBack" : {
+      "language" : "en"
+    },
+    "violationsWhenFull" : "[]",
+    "violationsWhenEmpty" : "[]"
   },
   "UserDeletionRequest" : {
     "readsBack" : {

@@ -2,6 +2,7 @@ package bg.deck.tabla.service;
 
 import bg.deck.common.constant.Constants;
 import bg.deck.common.exception.InvalidCredentialsException;
+import bg.deck.common.service.GuestService;
 import bg.deck.common.service.UserAccountService;
 import bg.deck.tabla.model.TablaSeat;
 import bg.deck.tabla.repository.TablaSeatRepository;
@@ -19,6 +20,7 @@ public class TablaSeatService {
 
     private final TablaSeatRepository tablaSeatRepository;
     private final UserAccountService userAccountService;
+    private final GuestService guestService;
 
     /**
      * A fresh seat for a new game, under the account's name. The account is
@@ -26,7 +28,8 @@ public class TablaSeatService {
      */
     @Transactional
     public TablaSeat newSeatFor(String username) {
-        if (!userAccountService.existsByUsername(username)) {
+        // An account, or a guest - who only ever sits down against the computer.
+        if (!userAccountService.existsByUsername(username) && !guestService.exists(username)) {
             throw new InvalidCredentialsException(username);
         }
         return tablaSeatRepository.save(TablaSeat.builder().username(username).build());

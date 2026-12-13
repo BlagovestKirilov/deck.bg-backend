@@ -44,6 +44,7 @@ import bg.deck.common.model.request.ConfirmDeletionRequest;
 import bg.deck.common.model.request.ForgotPasswordEmailRequest;
 import bg.deck.common.model.request.LoginRequest;
 import bg.deck.tabla.model.request.MoveRequest;
+import bg.deck.common.model.request.GuestRequest;
 import bg.deck.common.model.request.RefreshRequest;
 import bg.deck.common.model.request.LanguageRequest;
 import bg.deck.common.model.request.RegisterRequest;
@@ -170,7 +171,7 @@ class WireFormatSnapshotTest {
         Map<String, Object> out = new LinkedHashMap<>();
 
         out.put("AuthResponse", AuthResponse.builder()
-                .status("SUCCESS").message("ok").token("access").refreshToken("refresh").build());
+                .status("SUCCESS").message("ok").token("access").refreshToken("refresh").username("Гост1234").build());
 
         out.put("ErrorResponse", ErrorResponse.builder()
                 .timestamp(Instant.parse("2026-09-22T10:15:30Z")).status(400).error("Bad Request")
@@ -364,6 +365,7 @@ class WireFormatSnapshotTest {
         read(out, RefreshRequest.class, "{\"refreshToken\":\"refresh\"}");
         read(out, RegisterRequest.class, "{\"username\":\"petko91\",\"password\":\"secret12\",\"email\":\"petko@example.com\",\"language\":\"en\"}");
         read(out, LanguageRequest.class, "{\"language\":\"en\"}");
+        read(out, GuestRequest.class, "{\"language\":\"en\"}");
         read(out, UserDeletionRequest.class, "{\"password\":\"secret12\"}");
         read(out, BelotBidRequest.class, "{\"kind\":\"BID\",\"contract\":\"ALL_TRUMPS\"}");
         read(out, BelotPlayRequest.class,

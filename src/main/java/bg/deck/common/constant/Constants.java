@@ -107,6 +107,10 @@ public class Constants {
     public static final String EMAIL_CONFIRMATION_TEMPLATE = "/templates/email-confirmation.html";
     public static final String USER = "USER";
     public static final String ADMIN = "ADMIN";
+    /** A visitor playing the computer, as {@code hasAnyRole} spells {@code ROLE_GUEST}. */
+    public static final String GUEST = "GUEST";
+    /** What every guest's name starts with: Cyrillic, which no username can be. */
+    public static final String GUEST_PREFIX = "Гост";
     public static final String PROD = "prod";
     public static final String CF_CONNECTING_IP = "CF-Connecting-IP";
     public static final String DECK_BG_FORGOT_PASSWORD = "https://deck.bg/reset-password?token=";

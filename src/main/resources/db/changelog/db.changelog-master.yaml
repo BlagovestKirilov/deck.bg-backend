@@ -197,3 +197,7 @@ databaseChangeLog:
   # A yes to computers in the free seats of a belot table. One column added.
   - include:
       file: db/changelog/changes/059-belot-seat-wants-computers.yaml
+
+  # Guests playing the computer, and their games. Two new tables.
+  - include:
+      file: db/changelog/changes/060-guest.yaml

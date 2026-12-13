@@ -50,6 +50,10 @@ public class BelotController {
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "fill", defaultValue = "false") boolean fill) {
+        // A guest is never at a table with people, so has none to fill.
+        if (fill) {
+            AuthenticatedUser.requireNotGuest();
+        }
         belotService.searchWithComputers(AuthenticatedUser.username(), fill, BelotBotConstants.shuffledNames());
         return ResponseEntity.accepted().build();
     }

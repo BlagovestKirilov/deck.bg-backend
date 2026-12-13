@@ -1,5 +1,7 @@
 package bg.deck.common.util;
 
+import bg.deck.common.enums.Role;
+import bg.deck.common.exception.GuestNotAllowedException;
 import lombok.experimental.UtilityClass;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -20,6 +22,20 @@ public class AuthenticatedUser {
 
     public static String username() {
         return Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
+    }
+
+    /** True when the caller is a guest, who plays the computer only. */
+    public static boolean isGuest() {
+        Authentication caller = SecurityContextHolder.getContext().getAuthentication();
+        return caller != null && caller.getAuthorities().stream()
+                .anyMatch(authority -> Role.ROLE_GUEST.name().equals(authority.getAuthority()));
+    }
+
+    /** Refuses a guest: what follows needs an account. */
+    public static void requireNotGuest() {
+        if (isGuest()) {
+            throw new GuestNotAllowedException();
+        }
     }
 
     /** The signed-in caller's name, or null on a request with no valid session. */

@@ -4,6 +4,8 @@ import bg.deck.common.constant.Constants;
 import bg.deck.common.constant.ExceptionConstants;
 import bg.deck.common.constant.LogConstants;
 import bg.deck.common.enums.EmailConfirmationStatus;
+import bg.deck.common.enums.Language;
+import bg.deck.common.model.Guest;
 import bg.deck.common.enums.ForgotPasswordStatus;
 import bg.deck.common.enums.TokenKind;
 import bg.deck.common.exception.EmailNotConfirmedException;
@@ -56,6 +58,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final EmailService emailService;
     private final LoginAttemptService loginAttemptService;
+    private final GuestService guestService;
 
     /**
      * A hash to check a password against when there is no such account, so
@@ -145,10 +148,28 @@ public class AuthService {
         return hash;
     }
 
+    /**
+     * A guest: a made-up name and a session that plays the computer and
+     * nothing else. No account, so nothing to sign in to later; registering
+     * is a new start.
+     */
+    public AuthResponse guest(Language language) {
+        Guest guest = guestService.create(language);
+        return AuthResponse.builder()
+                .status(HttpStatus.OK.getReasonPhrase())
+                .message(LogConstants.GUEST_STARTED)
+                .token(jwtService.generateGuestToken(guest.getUsername()))
+                .refreshToken(jwtService.generateGuestRefreshToken(guest.getUsername()))
+                .username(guest.getUsername())
+                .build();
+    }
+
     public AuthResponse refreshToken(String refreshToken) {
         String username;
+        boolean guest;
         try {
             username = jwtService.extractUsername(refreshToken);
+            guest = jwtService.isGuest(refreshToken);
         } catch (JwtException | IllegalArgumentException ex) {
             // Expired, tampered with, or not a token at all: one answer for all
             // three, and none of them a fault of this server. It used to escape
@@ -158,6 +179,20 @@ public class AuthService {
         }
 
         log.info(LogConstants.TRY_REFRESH_TOKEN, username);
+
+        if (guest) {
+            if (!jwtService.accepts(refreshToken, TokenKind.REFRESH)) {
+                throw new InvalidTokenException();
+            }
+            guestService.markSeen(username);
+            return AuthResponse.builder()
+                    .status(HttpStatus.OK.getReasonPhrase())
+                    .message(LogConstants.SUCCESSFUL_REFRESH_TOKEN)
+                    .token(jwtService.generateGuestToken(username))
+                    .refreshToken(jwtService.generateGuestRefreshToken(username))
+                    .username(username)
+                    .build();
+        }
 
         User user = userAccountService.findByUsername(username)
                 .orElseThrow(() -> new InvalidCredentialsException(username));

@@ -4,6 +4,7 @@ import bg.deck.common.enums.Role;
 import bg.deck.common.enums.TokenKind;
 import bg.deck.common.model.User;
 import bg.deck.common.security.JwtProperties;
+import bg.deck.common.service.GuestService;
 import bg.deck.common.service.JwtService;
 import bg.deck.common.service.UserAccountService;
 import io.jsonwebtoken.Claims;
@@ -32,6 +33,7 @@ class JwtServiceTest {
     private JwtService jwtService;
     private User testUser;
     private UserAccountService accounts;
+    private GuestService guests;
 
     @BeforeEach
     void setUp() {
@@ -41,7 +43,9 @@ class JwtServiceTest {
 
         accounts = mock(UserAccountService.class);
         when(accounts.tokenVersion("user")).thenReturn(Optional.of(0));
-        jwtService = new JwtService(new JwtProperties(secret, 3600000L, 86400000L), accounts);
+        guests = mock(GuestService.class);
+        when(guests.exists("Гост1234")).thenReturn(true);
+        jwtService = new JwtService(new JwtProperties(secret, 3600000L, 86400000L), accounts, guests);
     }
 
     @Test
@@ -57,6 +61,18 @@ class JwtServiceTest {
 
 
     @Test
+    @DisplayName("A guest's token is good while the guest is known, and only then")
+    void guestToken() {
+        String known = jwtService.generateGuestToken("Гост1234");
+        assertThat(jwtService.extractRole(known)).isEqualTo(Role.ROLE_GUEST.name());
+        assertThat(jwtService.isGuest(known)).isTrue();
+        assertThat(jwtService.accepts(known, TokenKind.ACCESS)).isTrue();
+        assertThat(jwtService.accepts(jwtService.generateGuestToken("Гост9999"), TokenKind.ACCESS)).isFalse();
+        assertThat(jwtService.accepts(jwtService.generateGuestRefreshToken("Гост1234"), TokenKind.ACCESS))
+                .as("a refresh token opens nothing, a guest's neither").isFalse();
+    }
+
+    @Test
     @DisplayName("Should generate a refresh token with longer expiration")
     void generateRefreshToken_Success() {
         String refreshToken = jwtService.generateRefreshToken(testUser);
@@ -69,7 +85,7 @@ class JwtServiceTest {
     @DisplayName("Should fail validation if token is expired")
     void isTokenValid_ExpiredToken_ThrowsException() {
         // Set up a token that expires instantly
-        JwtService expiring = new JwtService(new JwtProperties(secret, -1000L, 86400000L), accounts);
+        JwtService expiring = new JwtService(new JwtProperties(secret, -1000L, 86400000L), accounts, guests);
         String expiredToken = expiring.generateToken(testUser);
 
         assertThatThrownBy(() -> jwtService.accepts(expiredToken, TokenKind.ACCESS))

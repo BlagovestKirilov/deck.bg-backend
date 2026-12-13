@@ -69,6 +69,10 @@ public class TablaController {
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "ranked", defaultValue = "false") boolean ranked) {
+        // A guest plays the computer for practice only: no rank to count for.
+        if (ranked) {
+            AuthenticatedUser.requireNotGuest();
+        }
         tablaBotGames.start(AuthenticatedUser.username(), ranked);
         return ResponseEntity.accepted().build();
     }

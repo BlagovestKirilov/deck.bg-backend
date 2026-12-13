@@ -1,5 +1,6 @@
 package bg.deck.common.service;
 
+import bg.deck.common.enums.Role;
 import bg.deck.common.enums.TokenKind;
 import bg.deck.common.model.User;
 import bg.deck.common.security.JwtProperties;
@@ -27,29 +28,40 @@ public class JwtService {
 
     private final JwtProperties jwtProperties;
     private final UserAccountService userAccountService;
+    private final GuestService guestService;
 
     public String generateToken(User user) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put(ROLE, user.getRole().name());
-        claims.put(USERNAME, user.getUsername());
-        claims.put(TOKEN_KIND, TokenKind.ACCESS.name());
-        claims.put(TOKEN_VERSION, user.getTokenVersion());
-        return buildToken(claims, user, jwtProperties.expiration());
+        return token(user.getRole(), user.getUsername(), TokenKind.ACCESS, user.getTokenVersion(),
+                jwtProperties.expiration());
     }
 
     public String generateRefreshToken(User user) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put(ROLE, user.getRole().name());
-        claims.put(USERNAME, user.getUsername());
-        claims.put(TOKEN_KIND, TokenKind.REFRESH.name());
-        claims.put(TOKEN_VERSION, user.getTokenVersion());
-        return buildToken(claims, user, jwtProperties.refreshExpiration());
+        return token(user.getRole(), user.getUsername(), TokenKind.REFRESH, user.getTokenVersion(),
+                jwtProperties.refreshExpiration());
     }
 
-    private String buildToken(Map<String, Object> claims, User user, long expiration) {
+    /** A guest's access token: {@link Role#ROLE_GUEST}, session number 0. */
+    public String generateGuestToken(String guest) {
+        return token(Role.ROLE_GUEST, guest, TokenKind.ACCESS, 0, jwtProperties.expiration());
+    }
+
+    public String generateGuestRefreshToken(String guest) {
+        return token(Role.ROLE_GUEST, guest, TokenKind.REFRESH, 0, jwtProperties.refreshExpiration());
+    }
+
+    private String token(Role role, String username, TokenKind kind, int version, long expiration) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(ROLE, role.name());
+        claims.put(USERNAME, username);
+        claims.put(TOKEN_KIND, kind.name());
+        claims.put(TOKEN_VERSION, version);
+        return buildToken(claims, username, expiration);
+    }
+
+    private String buildToken(Map<String, Object> claims, String subject, long expiration) {
         return Jwts.builder()
                 .claims(claims)
-                .subject(user.getUsername())
+                .subject(subject)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getSignInKey())
@@ -63,6 +75,11 @@ public class JwtService {
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
+    }
+
+    /** Whether this token is a guest's. */
+    public boolean isGuest(String token) {
+        return Role.ROLE_GUEST.name().equals(extractRole(token));
     }
 
     public String extractRole(String token) {
@@ -91,6 +108,11 @@ public class JwtService {
         String minted = claims.get(TOKEN_KIND, String.class);
         if (minted != null && !kind.name().equals(minted)) {
             return false;
+        }
+        // A guest has no account and no sessions to end: the token is good
+        // while the guest is known. The role is signed, so it cannot be claimed.
+        if (Role.ROLE_GUEST.name().equals(claims.get(ROLE, String.class))) {
+            return guestService.exists(claims.getSubject());
         }
         Integer version = claims.get(TOKEN_VERSION, Integer.class);
         int sessions = version == null ? 0 : version;
