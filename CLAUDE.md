@@ -46,7 +46,8 @@ all four.
   static calls, so a person whose time ran out has their card played as the
   computer would play it (`BelotService.actOn`) without the service
   depending on the computer's beans — their bid is still a pass; a
-  seat's `bot` column marks it, and a table with one is friendly).
+  seat's `bot` column marks it; practice is friendly, a waiting table filled
+  with computers is ranked, each counting as `RankingConstants.BOT_RATING`).
 - `bg.deck.common`: `controller`, `service`, `scheduler`, `repository`,
   `model`, `security`, `config`, `constant`, `enums`, `exception`, `util` —
   accounts, auth, email, availability, the websocket transport, and what the

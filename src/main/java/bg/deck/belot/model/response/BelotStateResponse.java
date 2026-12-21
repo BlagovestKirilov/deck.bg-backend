@@ -71,7 +71,7 @@ public record BelotStateResponse(
         int northSouthScore,
         int eastWestScore,
         int hangingPoints,
-        /** A private table of friends: it moves no rating. */
+        /** A private table of friends, or practice with three computers: it moves no rating. */
         boolean friendly,
         /**
          * The table waits for everyone at it: their screens show who sits

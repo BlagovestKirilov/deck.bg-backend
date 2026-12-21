@@ -22,6 +22,7 @@ import bg.deck.belot.service.BelotService;
 import bg.deck.belot.service.BelotStatsService;
 import bg.deck.belot.service.BelotTableService;
 import bg.deck.belot.service.BelotTurnService;
+import bg.deck.common.exception.BadRequestException;
 import bg.deck.common.service.AvailabilityService;
 import bg.deck.common.service.ReactionService;
 import bg.deck.common.service.WebSocketService;
@@ -36,11 +37,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.fail;
 
 /**
@@ -111,6 +114,7 @@ class BelotBotGameTest {
     void waitingTableIsFilled() {
         belot.search("petko91");
         belot.search("gosho");
+        hasWaited("petko91");
         belot.searchWithComputers("gosho", true, BelotBotConstants.shuffledNames());
 
         BelotGame waiting = tables.tableOf("petko91").orElseThrow();
@@ -122,7 +126,7 @@ class BelotBotGameTest {
 
         BelotGame table = tables.tableOf("petko91").orElseThrow();
         assertThat(table.getStatus()).isEqualTo(BelotGameStatus.PLAYING);
-        assertThat(table.isFriendly()).isTrue();
+        assertThat(table.isFriendly()).as("it counts for the rank").isFalse();
         assertThat(table.getSeats()).hasSize(4);
         assertThat(table.getSeats().stream().filter(BelotSeat::isBot)).hasSize(2);
         assertThat(tables.tableOf("gosho").orElseThrow().getId()).isEqualTo(table.getId());
@@ -130,10 +134,43 @@ class BelotBotGameTest {
     }
 
     @Test
+    @DisplayName("filling: a filled table counts for the person at it, and the computers keep no record")
+    void aFilledTableCounts() {
+        belot.search("vesko");
+        hasWaited("vesko");
+        belot.searchWithComputers("vesko", true, BelotBotConstants.shuffledNames());
+        UUID id = tables.tableOf("vesko").orElseThrow().getId();
+
+        playOut(id, new Random(5), Team.NORTH_SOUTH, false);
+
+        BelotGame finished = tables.find(id).orElseThrow();
+        boolean won = finished.getWinnerTeam() == finished.seatOf("vesko").orElseThrow().team();
+        assertThat(records.findAll()).singleElement().satisfies(record -> {
+            assertThat(record.getUsername()).isEqualTo("vesko");
+            assertThat(record.getWins()).isEqualTo(won ? 1 : 0);
+            assertThat(record.getLosses()).isEqualTo(won ? 0 : 1);
+        });
+    }
+
+    @Test
+    @DisplayName("filling: refused before the table has really waited for people")
+    void notBeforeWaiting() {
+        belot.search("rosen");
+
+        assertThatThrownBy(() -> belot.searchWithComputers("rosen", true, BelotBotConstants.shuffledNames()))
+                .isInstanceOf(BadRequestException.class);
+
+        BelotGame table = tables.tableOf("rosen").orElseThrow();
+        assertThat(table.getStatus()).isEqualTo(BelotGameStatus.WAITING);
+        assertThat(table.getSeats()).singleElement().matches(seat -> !seat.isWantsComputers());
+    }
+
+    @Test
     @DisplayName("filling: one who sits down after a yes has to say yes too")
     void aNewcomerIsAskedToo() {
         belot.search("mitko");
         belot.search("ivo");
+        hasWaited("mitko");
         belot.searchWithComputers("mitko", true, BelotBotConstants.shuffledNames());
         belot.search("dimo");
         belot.searchWithComputers("ivo", true, BelotBotConstants.shuffledNames());
@@ -151,12 +188,13 @@ class BelotBotGameTest {
     void theHoldoutLeaving() {
         belot.search("stoyan");
         belot.search("pesho");
+        hasWaited("stoyan");
         belot.searchWithComputers("stoyan", true, BelotBotConstants.shuffledNames());
         belot.leave("pesho");
 
         BelotGame table = tables.tableOf("stoyan").orElseThrow();
         assertThat(table.getStatus()).isEqualTo(BelotGameStatus.PLAYING);
-        assertThat(table.isFriendly()).isTrue();
+        assertThat(table.isFriendly()).isFalse();
         assertThat(table.getSeats().stream().filter(BelotSeat::isBot)).hasSize(3);
         assertThat(tables.tableOf("pesho")).isEmpty();
         assertThat(deals.current(table)).as("the first hand is dealt").isPresent();
@@ -167,6 +205,7 @@ class BelotBotGameTest {
     void fourPeopleAfterAYes() {
         belot.search("n1");
         belot.search("n2");
+        hasWaited("n1");
         belot.searchWithComputers("n1", true, BelotBotConstants.shuffledNames());
         List.of("n3", "n4").forEach(belot::search);
 
@@ -193,6 +232,17 @@ class BelotBotGameTest {
             }
         }
         assertThat(wins).as("games won of %d", games).isGreaterThanOrEqualTo(games * 3 / 4);
+    }
+
+    /** The table this player waits at, as if it had been opened long enough ago to be filled. */
+    private void hasWaited(String username) {
+        UUID id = tables.tableOf(username).orElseThrow().getId();
+        entityManager.flush();
+        entityManager.createQuery("update BelotGame game set game.createdAt = :then where game.id = :id")
+                .setParameter("then", Instant.now().minus(BelotBotConstants.FILL_AFTER).minusSeconds(1))
+                .setParameter("id", id)
+                .executeUpdate();
+        entityManager.clear();
     }
 
     /**

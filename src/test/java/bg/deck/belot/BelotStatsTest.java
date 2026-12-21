@@ -20,6 +20,8 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -185,6 +187,47 @@ class BelotStatsTest {
 
         assertTrue(records.findByUsername("north").isEmpty());
         assertTrue(records.findByUsername("east").isEmpty());
+    }
+
+    @Test
+    @DisplayName("computers count at their fixed rating in their pair, and are given no record")
+    void computersCountAtTheirRating() {
+        seed("person", 1475, 40);
+        BelotGame game = new BelotGame();
+        game.setServerSeed(new byte[]{1, 2, 3});
+        game.setServerSeedHash("hash");
+        game.setWinnerTeam(Team.NORTH_SOUTH);
+        game.add(new BelotSeat(Seat.SOUTH, "person"));
+        for (Seat seat : new Seat[]{Seat.NORTH, Seat.EAST, Seat.WEST}) {
+            game.add(BelotSeat.computer(seat, "computer " + seat));
+        }
+
+        stats.record(games.save(game));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(1475 + RankingConstants.K_RANKED / 2, reload("person").getRating(),
+                "as good as the three computers, so an even table");
+        assertEquals(1, records.count(), "no computer has a record");
+    }
+
+    @Test
+    @DisplayName("someone who did not come is given nothing, and no computer is given the win")
+    void noShowAtAFilledTable() {
+        BelotGame game = new BelotGame();
+        game.setServerSeed(new byte[]{1, 2, 3});
+        game.setServerSeedHash("hash");
+        game.add(new BelotSeat(Seat.NORTH, "came"));
+        game.add(new BelotSeat(Seat.WEST, "absent"));
+        game.add(BelotSeat.computer(Seat.SOUTH, "computer 1"));
+        game.add(BelotSeat.computer(Seat.EAST, "computer 2"));
+
+        stats.recordNoShow(games.save(game), Set.of("absent"));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(1, reload("came").getWins());
+        assertEquals(1, records.count());
     }
 
     @Test
