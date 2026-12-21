@@ -734,6 +734,7 @@ public class BelotService {
         return new BelotPlayView(
                 deal.getContract(),
                 deal.getDeclarerSeat(),
+                deal.getDoubling(),
                 belotPlayService.toAct(deal),
                 trickNo,
                 trick.plays().stream().map(play -> new BelotPlayedCard(play.seat(), play.card())).toList(),

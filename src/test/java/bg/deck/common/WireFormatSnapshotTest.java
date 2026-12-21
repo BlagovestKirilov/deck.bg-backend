@@ -210,6 +210,7 @@ class WireFormatSnapshotTest {
                 new BelotPlayView(
                         Contract.HEARTS,
                         Seat.NORTH,
+                        Doubling.CONTRA,
                         Seat.EAST,
                         4,
                         List.of(new BelotPlayedCard(Seat.NORTH, new Card(Suit.CLUBS, Rank.TEN)),

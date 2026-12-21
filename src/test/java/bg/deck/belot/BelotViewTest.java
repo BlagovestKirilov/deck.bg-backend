@@ -8,6 +8,7 @@ import bg.deck.belot.engine.Card;
 import bg.deck.belot.engine.Dealing;
 import bg.deck.belot.engine.Declaration;
 import bg.deck.belot.enums.DeclarationKind;
+import bg.deck.belot.enums.Doubling;
 import bg.deck.belot.enums.Seat;
 import bg.deck.belot.model.BelotDeal;
 import bg.deck.belot.model.BelotGame;
@@ -308,6 +309,21 @@ class BelotViewTest {
         assertEquals(BelotDealStatus.PLAYING, deal.getStatus(),
                 "nobody had anything left to say: " + deal.getBids().size() + " calls");
         assertEquals(6, deal.getBids().size(), "three calls made and three passes said for them");
+    }
+
+    @Test
+    @DisplayName("tells the table which call closed the bidding: a recontra after two passes, or a third pass")
+    void theCallThatClosedTheBidding() {
+        Seat bidder = deal.bidding().toAct();
+        belot.bid(nameAt(bidder), new BelotBidRequest(BidKind.BID, Contract.ALL_TRUMPS));
+        belot.bid(nameAt(deal.bidding().toAct()), new BelotBidRequest(BidKind.CONTRA, null));
+        belot.bid(nameAt(deal.bidding().toAct()), new BelotBidRequest(BidKind.PASS, null));
+        // The seat after it can only pass, so it is the bidder who speaks now.
+        assertEquals(bidder, deal.bidding().toAct());
+        belot.bid(nameAt(bidder), new BelotBidRequest(BidKind.RECONTRA, null));
+
+        assertEquals(BelotDealStatus.PLAYING, deal.getStatus());
+        assertEquals(Doubling.RECONTRA, viewNowFor(PLAYERS.getFirst()).play().doubling());
     }
 
     private String nameAt(Seat seat) {
