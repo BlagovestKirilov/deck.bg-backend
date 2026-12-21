@@ -2,6 +2,7 @@ package bg.deck.belot.model.response;
 
 import bg.deck.belot.engine.Card;
 import bg.deck.belot.enums.Contract;
+import bg.deck.belot.enums.Doubling;
 import bg.deck.belot.enums.Seat;
 
 import java.util.List;
@@ -15,6 +16,9 @@ import java.util.List;
  *
  * @param contract what was bid, and what the cards are worth under it
  * @param declarer who bid it
+ * @param doubling whether it was doubled. The call that closes the bidding
+ *                 reaches the table as this stage, not as a call, and a
+ *                 recontra may close it as a pass does: this tells them apart
  * @param toAct    whose turn it is to play
  * @param trickNo  which trick, counted from one
  * @param onTable  the cards on the table, in the order they were played — the
@@ -31,6 +35,7 @@ import java.util.List;
 public record BelotPlayView(
         Contract contract,
         Seat declarer,
+        Doubling doubling,
         Seat toAct,
         int trickNo,
         List<BelotPlayedCard> onTable,

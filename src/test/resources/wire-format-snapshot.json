@@ -100,6 +100,7 @@
     "play" : {
       "contract" : "HEARTS",
       "declarer" : "NORTH",
+      "doubling" : "CONTRA",
       "toAct" : "EAST",
       "trickNo" : 4,
       "onTable" : [ {
