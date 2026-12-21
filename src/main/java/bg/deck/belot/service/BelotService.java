@@ -144,8 +144,9 @@ public class BelotService {
      * A table with the computer at it: practice - this player and three
      * computers - or, with {@code fill}, this player's yes to computers in
      * the free seats of the table they are waiting at, which is filled once
-     * everyone at it has said yes. Either counts for nobody. The table is
-     * told as any is, and the state is the answer to the search.
+     * everyone at it has said yes. Practice counts for nobody; a filled table
+     * counts for the rank of the people at it. The table is told as any is,
+     * and the state is the answer to the search.
      *
      * @param names names for the computers, more than three, already shuffled
      */

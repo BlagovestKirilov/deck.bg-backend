@@ -47,8 +47,9 @@ public class BelotController {
      * A table with the computer at it: practice - you and three computers -
      * or, with {@code fill=true}, your yes to computers in the free seats of
      * the table you are waiting at, filled once everyone at it has said yes.
-     * Neither counts for the rank. The state is the answer, as it is to a
-     * search.
+     * Practice does not count for the rank; a filled table does, and is
+     * refused before the table has really waited. The state is the answer, as
+     * it is to a search.
      */
     @PostMapping("/search-bot")
     public ResponseEntity<Void> searchBot(@RequestParam(name = "fill", defaultValue = "false") boolean fill) {

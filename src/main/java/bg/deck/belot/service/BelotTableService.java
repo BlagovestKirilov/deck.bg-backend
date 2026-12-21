@@ -1,5 +1,6 @@
 package bg.deck.belot.service;
 
+import bg.deck.belot.bot.BelotBotConstants;
 import bg.deck.belot.enums.Seat;
 import bg.deck.belot.enums.BelotForfeit;
 import bg.deck.belot.enums.Team;
@@ -157,8 +158,10 @@ public class BelotTableService {
      * This player says yes to computers in the free seats of the table they
      * wait at. Once every person at it has, the seats are filled and the
      * table starts; until then it waits, for the others' yes or for people.
-     * A filled table counts for nobody at it, as a table with a computer
-     * never does - which is why nobody is put at one without saying so.
+     * A filled table counts for the rank of everyone at it
+     * ({@link BelotStatsService#record}), so it is only for one that has
+     * really waited - checked here, not taken from the screen - and nobody is
+     * put at one without saying so.
      *
      * @param names names to sit the computers under, more than are needed
      * @return the table, started or still waiting, or empty when the player
@@ -172,6 +175,9 @@ public class BelotTableService {
             return Optional.empty();
         }
         BelotGame table = seated.get();
+        if (!table.isOlderThan(BelotBotConstants.FILL_AFTER)) {
+            throw new BadRequestException(BelotBotConstants.FILL_TOO_SOON);
+        }
         table.seatOf(username).ifPresent(seat -> seat.setWantsComputers(true));
         if (!table.everyoneWantsComputers()) {
             log.info("Belot: {} wants computers at table {}, the others not yet", username, table.getId());
@@ -180,7 +186,7 @@ public class BelotTableService {
         return Optional.of(startWithComputers(table, names, username));
     }
 
-    /** Every free seat to a computer, and the table starts, friendly. */
+    /** Every free seat to a computer, and the table starts, ranked as one of people is. */
     private BelotGame startWithComputers(BelotGame table, List<String> names, String by) {
         List<String> free = new ArrayList<>(names);
         Seat last = null;
@@ -188,7 +194,6 @@ public class BelotTableService {
             table.add(BelotSeat.computer(seat, free.removeFirst()));
             last = seat;
         }
-        table.setFriendly(true);
         table.setStatus(BelotGameStatus.PLAYING);
         // As when a table fills with people: the last to sit down deals.
         table.setDealerSeat(last != null ? last : Seat.SOUTH);

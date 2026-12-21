@@ -2,6 +2,7 @@ package bg.deck.belot.bot;
 
 import lombok.experimental.UtilityClass;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -54,4 +55,15 @@ public class BelotBotConstants {
 
     /** If a step fails, how long before it looks at the table again. */
     public static final int RETRY_MS = 1_500;
+
+    /**
+     * How long a table must have waited for people before computers may fill
+     * it: the game then counts for the rank. The screen asks at 15 seconds; a
+     * second or two is allowed for the time the request takes.
+     */
+    public static final Duration FILL_AFTER = Duration.ofSeconds(13);
+
+    /** Said to a player asking for computers at a table that has not waited. */
+    public static final String FILL_TOO_SOON =
+            "Местата се запълват с компютри, когато масата не се запълва с хора.";
 }
