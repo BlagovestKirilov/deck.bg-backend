@@ -22,6 +22,9 @@ public record GameStateResponse(
         int firstPlayerResult,
         String secondPlayerUsername,
         int secondPlayerResult,
+        /** The tricks each has taken in this deal: how many, never what is in them - keeping count is the player's. */
+        int firstPlayerTricks,
+        int secondPlayerTricks,
         @JsonProperty("isOnTurn")
         boolean isOnTurn,
         @JsonProperty("isClosed")

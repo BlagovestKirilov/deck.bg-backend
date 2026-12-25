@@ -77,6 +77,11 @@ public class SantaseSeat extends BaseEntity {
     @Column(nullable = false)
     private boolean announced = false;
 
+    /** The tricks taken in this deal: the pile lying beside the player. Never how many points are in them. */
+    @Builder.Default
+    @Column(nullable = false)
+    private int tricks = 0;
+
     /** Played by the computer ({@code bg.deck.santase.bot}), not by a person. */
     @Builder.Default
     @Column(nullable = false)

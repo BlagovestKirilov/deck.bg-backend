@@ -131,6 +131,30 @@ class SantaseDealServiceTest {
     }
 
     @Nested
+    @DisplayName("Tricks taken")
+    class TricksTests {
+
+        @Test
+        @DisplayName("a trick is counted for whoever took it, and a new deal starts from none")
+        void tricks_CountedForTheirTaker_AndForgottenByTheNextDeal() {
+            state.setDeck(new ArrayList<>(Collections.nCopies(4, new Card())));
+            state.setTrumpCard(Card.builder().suit(Suit.HEARTS).build());
+            state.setFirstTurnPlayer(p1);
+            p1.setPlayedCard(Card.builder().suit(Suit.SPADES).rank(Rank.NINE).build());
+            p2.setPlayedCard(Card.builder().suit(Suit.SPADES).rank(Rank.ACE).build());
+
+            santaseDealService.evaluateTrick(game);
+
+            assertThat(p1.getTricks()).isZero();
+            assertThat(p2.getTricks()).isEqualTo(1);
+
+            santaseDealService.prepareNewState(game, p2);
+
+            assertThat(p2.getTricks()).isZero();
+        }
+    }
+
+    @Nested
     @DisplayName("Game End Scoring")
     class ScoringTests {
 

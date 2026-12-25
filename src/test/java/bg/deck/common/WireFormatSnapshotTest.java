@@ -276,6 +276,7 @@ class WireFormatSnapshotTest {
                 .opponentPlayerCardsCount(6).remainingCardsCount(12)
                 .firstPlayerUsername("petko91").firstPlayerResult(3)
                 .secondPlayerUsername("ninja2011").secondPlayerResult(2)
+                .firstPlayerTricks(4).secondPlayerTricks(1)
                 .isOnTurn(true).isClosed(true)
                 .winnerUsername("petko91").trickWinnerUsername("petko91").trickTakenBy("ninja2011").surrenderPlayerUsername("ninja2011")
                 .trickFirstPlayerScore(66).trickSecondPlayerScore(40)

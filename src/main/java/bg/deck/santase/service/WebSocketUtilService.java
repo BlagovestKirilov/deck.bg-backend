@@ -115,6 +115,8 @@ public class WebSocketUtilService {
                 .firstPlayerResult(game.getFirstPlayer().getResult())
                 .secondPlayerUsername(game.getSecondPlayer().getUsername())
                 .secondPlayerResult(game.getSecondPlayer().getResult())
+                .firstPlayerTricks(game.getFirstPlayer().getTricks())
+                .secondPlayerTricks(game.getSecondPlayer().getTricks())
                 .remainingCardsCount(state.getDeck().size())
                 .isOnTurn(state.isInTurn(player))
                 .isClosed(state.isClosed())
