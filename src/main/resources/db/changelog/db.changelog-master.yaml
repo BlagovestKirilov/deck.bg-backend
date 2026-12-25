@@ -201,3 +201,7 @@ databaseChangeLog:
   # Guests playing the computer, and their games. Two new tables.
   - include:
       file: db/changelog/changes/060-guest.yaml
+
+  # The tricks taken in a santase deal, for the pile beside each player. One column added.
+  - include:
+      file: db/changelog/changes/061-santase-seat-tricks.yaml

@@ -194,6 +194,7 @@ public class SantaseDealService {
         // --- Award trick points ---
         int trickPoints = firstPlayer.getPlayedCard().getPoints() + secondPlayer.getPlayedCard().getPoints();
         trickWinner.setScore(trickWinner.getScore() + trickPoints);
+        trickWinner.setTricks(trickWinner.getTricks() + 1);
 
         state.setInTurnPlayer(trickWinner);
         state.setFirstTurnPlayer(trickWinner);
@@ -318,6 +319,8 @@ public class SantaseDealService {
         game.getSecondPlayer().setIsBlanked(true);
         game.getFirstPlayer().setAnnounced(false);
         game.getSecondPlayer().setAnnounced(false);
+        game.getFirstPlayer().setTricks(0);
+        game.getSecondPlayer().setTricks(0);
         game.getState().setClosedByPlayer(null);
 
         // Deal 6 cards each

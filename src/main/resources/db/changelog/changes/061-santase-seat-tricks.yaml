@@ -1,0 +1,25 @@
+databaseChangeLog:
+  # How many tricks a seat has taken in the deal being played, so the pile
+  # beside each player is still there after a reload. Not null with a default
+  # of 0: a deal under way when this runs counts from there, and every new
+  # deal starts from 0. Touches no existing value.
+  - changeSet:
+      id: 061-santase-seat-tricks
+      author: Blagovest Kirilov
+      comment: santase.seat.tricks, the tricks taken in this deal
+      changes:
+        - addColumn:
+            schemaName: santase
+            tableName: seat
+            columns:
+              - column:
+                  name: tricks
+                  type: INTEGER
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            schemaName: santase
+            tableName: seat
+            columnName: tricks
