@@ -10,10 +10,13 @@ import bg.deck.common.service.WebSocketService;
 import bg.deck.tabla.bot.TablaBotConstants;
 import bg.deck.tabla.bot.TablaBotGames;
 import bg.deck.tabla.bot.TablaBotMoves;
+import bg.deck.tabla.engine.BoardState;
+import bg.deck.tabla.engine.Dice;
 import bg.deck.tabla.engine.Hop;
 import bg.deck.tabla.model.TablaGame;
 import bg.deck.tabla.model.TablaGameState;
 import bg.deck.tabla.model.TablaSeat;
+import bg.deck.tabla.model.response.TablaStateResponse;
 import bg.deck.tabla.repository.TablaPlayerStatsRepository;
 import bg.deck.tabla.service.TablaDiceService;
 import bg.deck.tabla.service.TablaSeatService;
@@ -109,6 +112,40 @@ class TablaBotGameTest {
         TablaGame finished = tabla.findGameById(id).orElseThrow();
         assertThat(finished.getWinner()).as("the game ends").isNotNull();
         assertThat(records.findAll()).as("no record is written for a friendly game").isEmpty();
+    }
+
+    @Test
+    @DisplayName("is won by the last checker off, with nothing to confirm - and no other turn is")
+    void lastCheckerWins() {
+        when(userAccountService.existsByUsername(anyString())).thenReturn(true);
+        botGames.start("petko91", false);
+        TablaGame game = tabla.findAllActiveGames().getFirst();
+        TablaSeat player = game.getPlayerByUsername("petko91");
+        TablaSeat computer = game.getOpponent(player);
+        boolean white = player.equals(game.getFirstPlayer());
+
+        // Two checkers left on the player's one-point, the computer's far away.
+        int[] points = new int[BoardState.POINTS + 1];
+        points[white ? 1 : 24] = white ? 2 : -2;
+        points[white ? 24 : 1] = white ? -2 : 2;
+        TablaGameState state = game.getState();
+        state.setTurnIndex(40);
+        state.setInTurnPlayer(player);
+        state.setBoardState(new BoardState(points, 0, 0, 13, 13));
+        tabla.placeDice(game, player, new Dice(6, 5));
+
+        tablaService.moveFor(game, player, 1, 6);
+        assertThat(game.getWinner()).as("one checker is still on the board").isNull();
+
+        tablaService.moveFor(game, player, 1, 5);
+        assertThat(game.getWinner()).isEqualTo(player);
+        for (TablaSeat seat : List.of(player, computer)) {
+            TablaStateResponse seen = tabla.buildState(game, seat.getUsername());
+            assertThat(seen.winnerUsername()).isEqualTo("petko91");
+            assertThat(seen.surrenderPlayerUsername()).isNull();
+            assertThat(seen.mustConfirm()).isFalse();
+            assertThat(seen.pendingHops()).as("the last checker is seen going off").hasSize(2);
+        }
     }
 
     @Test
