@@ -107,6 +107,9 @@ public class TablaBotMoves {
         } else if (state.usedDiceCount() < state.getMaxDiceUsable()) {
             Hop hop = nextHop(game, bot);
             tablaService.moveFor(game, bot, hop.from(), hop.die());
+            if (game.getWinner() != null) {
+                plans.remove(gameId);
+            }
         } else {
             // All the dice played, or none could be: the turn is handed over.
             plans.remove(gameId);

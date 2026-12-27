@@ -289,10 +289,18 @@ public class TablaService {
         pending.add(hop);
         state.setPendingHopList(pending);
 
+        // The last checker is off: the game is won there and then. Nothing is
+        // left to think over, and a won game must not wait for a tap - or be
+        // lost on the clock for want of one.
+        if (BackgammonRules.isFinished(after, side)) {
+            finishWon(game, pending);
+            return;
+        }
+
         // Deliberately no clock extension: a player could otherwise stall forever
         // by moving and undoing. One turn budget covers the whole turn.
         //
-        // The turn is NOT ended here even when the last die has been played.
+        // Any other turn is NOT ended here even when the last die has been played.
         // Auto-confirming meant the final hop could never be undone; the player
         // now sees the finished position and commits it with confirm(). Stalling
         // is not a risk because the turn clock keeps running throughout.
@@ -351,14 +359,26 @@ public class TablaService {
         }
 
         if (BackgammonRules.isFinished(state.boardState(), side)) {
-            TablaSeat winner = state.getInTurnPlayer();
-            state.clearTurn();
-            tablaUtilService.finishGame(game, winner, false);
-            tablaTurnTimer.cancel(game.getId());
+            finishWon(game, List.of());
             return;
         }
 
         endTurn(game);
+    }
+
+    /**
+     * The player on turn has borne off their last checker.
+     *
+     * @param played the turn's hops, left on the finished game so that both
+     *               screens can show the last checker going off
+     */
+    private void finishWon(TablaGame game, List<Hop> played) {
+        TablaGameState state = game.getState();
+        TablaSeat winner = state.getInTurnPlayer();
+        state.clearTurn();
+        state.setPendingHopList(played);
+        tablaUtilService.finishGame(game, winner, false);
+        tablaTurnTimer.cancel(game.getId());
     }
 
     private void endTurn(TablaGame game) {
