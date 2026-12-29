@@ -138,6 +138,30 @@ class LinkExpiryTest {
             assertEquals(EmailConfirmationStatus.EXPIRED, confirmation.getStatus());
             assertFalse(Boolean.TRUE.equals(user.getIsEmailConfirmed()));
         }
+
+        @Test
+        @DisplayName("opened again after it confirmed, it still says confirmed")
+        void usedLinkStillSaysConfirmed() {
+            User user = unconfirmedUser();
+            user.setIsEmailConfirmed(true);
+            when(emailConfirmationService.findPending(TOKEN)).thenReturn(Optional.empty());
+            when(emailConfirmationService.findConfirmed(TOKEN))
+                    .thenReturn(Optional.of(new EmailConfirmation(user)));
+
+            assertEquals(true, authService.confirmEmail(TOKEN));
+            verify(emailConfirmationService, never()).save(org.mockito.ArgumentMatchers.any());
+        }
+
+        @Test
+        @DisplayName("a link nobody was sent, or of a deleted account, confirms nothing")
+        void unknownLinkConfirmsNothing() {
+            when(emailConfirmationService.findPending(TOKEN)).thenReturn(Optional.empty());
+            when(emailConfirmationService.findConfirmed(TOKEN))
+                    .thenReturn(Optional.empty(), Optional.of(new EmailConfirmation((User) null)));
+
+            assertFalse(authService.confirmEmail(TOKEN));
+            assertFalse(authService.confirmEmail(TOKEN));
+        }
     }
 
     @Nested

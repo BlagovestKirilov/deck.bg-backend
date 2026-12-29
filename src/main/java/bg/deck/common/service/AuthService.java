@@ -228,8 +228,7 @@ public class AuthService {
                 emailConfirmationService.findPending(confirmationToken);
 
         if (optionalEmailConfirmation.isEmpty()) {
-            log.warn(LogConstants.EMAIL_CONFIRMATION_TOKEN_NOT_FOUND, TokenFingerprint.of(confirmationToken));
-            return false;
+            return alreadyConfirmed(confirmationToken);
         }
 
         EmailConfirmation emailConfirmation = optionalEmailConfirmation.get();
@@ -246,15 +245,6 @@ public class AuthService {
             return false;
         }
 
-        if (EmailConfirmationStatus.CONFIRMED.equals(emailConfirmation.getStatus())) {
-            log.info(
-                    LogConstants.EMAIL_ALREADY_CONFIRMED,
-                    TokenFingerprint.of(confirmationToken),
-                    emailConfirmation.getUser().getUsername()
-            );
-            return false;
-        }
-
         emailConfirmation.setStatus(EmailConfirmationStatus.CONFIRMED);
         emailConfirmation.getUser().setIsEmailConfirmed(true);
 
@@ -266,6 +256,26 @@ public class AuthService {
                 emailConfirmation.getUser().getUsername()
         );
 
+        return true;
+    }
+
+    /**
+     * Whether a link that is no longer open is one that did its work: opened a
+     * second time, it says the address is confirmed, which it is, rather than
+     * that the link is invalid.
+     */
+    private boolean alreadyConfirmed(UUID confirmationToken) {
+        Optional<User> confirmed = emailConfirmationService.findConfirmed(confirmationToken)
+                .map(EmailConfirmation::getUser)
+                .filter(user -> Boolean.TRUE.equals(user.getIsEmailConfirmed()));
+
+        if (confirmed.isEmpty()) {
+            log.warn(LogConstants.EMAIL_CONFIRMATION_TOKEN_NOT_FOUND, TokenFingerprint.of(confirmationToken));
+            return false;
+        }
+
+        log.info(LogConstants.EMAIL_ALREADY_CONFIRMED,
+                TokenFingerprint.of(confirmationToken), confirmed.get().getUsername());
         return true;
     }
 

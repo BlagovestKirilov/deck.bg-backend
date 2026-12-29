@@ -29,6 +29,12 @@ public class EmailConfirmationService {
                 token, EmailConfirmationStatus.PENDING);
     }
 
+    /** The confirmation this token has already made, if it has. */
+    public Optional<EmailConfirmation> findConfirmed(UUID token) {
+        return emailConfirmationRepository.findByConfirmationTokenAndStatus(
+                token, EmailConfirmationStatus.CONFIRMED);
+    }
+
     /**
      * A new link for this user, and the end of any they already had — someone
      * who asks for the email again is told the newest one is what works.

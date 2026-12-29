@@ -2,6 +2,7 @@ package bg.deck.common.security;
 
 import bg.deck.common.enums.TokenKind;
 import bg.deck.common.service.JwtService;
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -64,6 +65,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
+        } catch (ExpiredJwtException exception) {
+            // Every session's token runs out, and the client renews it on the
+            // 401: nothing to warn about, unlike a token that cannot be read.
+            SecurityContextHolder.clearContext();
+            log.debug(exception.getMessage());
         } catch (Exception exception) {
             SecurityContextHolder.clearContext();
             log.warn(exception.getMessage());
