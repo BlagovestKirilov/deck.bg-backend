@@ -270,6 +270,21 @@ class BelotBotRulesTest {
     }
 
     @Test
+    @DisplayName("holding the only trumps left, it leads its other cards and keeps them for the last trick")
+    void keepsTheOnlyTrumps() {
+        // South drew the trumps with its partner: the ten is the last there is.
+        BelotBotView view = then(play("TC AS TD QS", Contract.CLUBS, ME, ME), List.of(
+                trick(Seat.EAST, "AH 9H QH 8H"), trick(Seat.EAST, "TH 8C 7H KH"),
+                trick(Seat.NORTH, "9C QC JC 7C"), trick(ME, "AC 8D 7D KC")));
+        assertThat(BelotBotPlay.choose(view).suit()).isNotEqualTo(Suit.CLUBS);
+        // Two of them, and nothing beside them that takes a trick.
+        BelotBotView two = then(play("TC 8C 9D QS", Contract.CLUBS, ME, ME), List.of(
+                trick(Seat.EAST, "AH 9H QH 8H"), trick(Seat.EAST, "TH KC 7H KH"),
+                trick(Seat.NORTH, "9C QC JC 7C"), trick(ME, "AC 8D 7D KD")));
+        assertThat(BelotBotPlay.choose(two).suit()).isNotEqualTo(Suit.CLUBS);
+    }
+
+    @Test
     @DisplayName("in the last tricks, cards in a row go from the top: the ace before the ten")
     void lastTricksFromTheTop() {
         List<Trick> tricks = sixTricksWithout("AH TH", "9S 8S 7S 7H 8H 9H");

@@ -61,11 +61,35 @@ final class BelotBotPlay {
         if (legal.size() == 1) {
             return legal.getFirst();
         }
+        Optional<BelotBotView> plain = withoutTrumpsToLead(view);
+        if (plain.isPresent()) {
+            return choose(plain.get());
+        }
         // The last four tricks are played out, every way the unseen cards may lie.
         if (view.hand().size() <= BelotBotEndgame.CARDS) {
             return BelotBotEndgame.best(view);
         }
         return byRule(view);
+    }
+
+    /**
+     * The same position with only its plain cards to lead, when every trump
+     * left is its own: there is nobody to draw them from, and each is a trick
+     * whenever it is played - the last one with the last trick's ten. The
+     * search would not know: it plays as if every hand lay open, where the
+     * order often comes to the same. Empty when it has no such choice.
+     */
+    private static Optional<BelotBotView> withoutTrumpsToLead(BelotBotView view) {
+        Optional<Suit> trump = view.contract().trumpSuit();
+        if (trump.isEmpty() || !view.current().isEmpty() || !of(view.unseen(), trump.get()).isEmpty()) {
+            return Optional.empty();
+        }
+        List<Card> plain = view.legal().stream().filter(card -> card.suit() != trump.get()).toList();
+        if (plain.isEmpty() || plain.size() == view.legal().size()) {
+            return Optional.empty();
+        }
+        return Optional.of(new BelotBotView(view.seat(), view.hand(), plain, view.dealer(), view.bidding(),
+                view.bids(), view.contract(), view.tricks(), view.said()));
     }
 
     /** The card its rules of play choose, with no search of what is left. */
